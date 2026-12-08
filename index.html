@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>The World at Risk — v33 Economy & Diplomacy</title>
+<title>The World at Risk — v5</title>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:dark;--bg-deep:#080f18;--bg-navy:#0d1a28;--bg-panel:#12202f;--bg-card:#1a2c3e;--line:#2a3d52;--line-hi:#3a5570;--txt:#d8e2ec;--txt-dim:#7d93a8;--txt-mute:#5a6e82;--gold:#c9a961;--gold-hi:#e0bc72;--green:#4a8f5f;--green-hi:#5fae74;--cyan:#3a9fc7;--cyan-hi:#54b8dc;--red:#c14a3a;--red-hi:#e05a48;--panel-glass:rgba(13,24,36,.97);--steel:#8296a8}
@@ -673,7 +673,7 @@ const E=(
 "US-CA US-MX US-RU US-UK US-JP CA-UK CA-RU MX-AN AN-BR AN-SC BR-SC BR-WA UK-FR UK-NO UK-DE FR-DE FR-ES FR-IT DE-PU DE-IT IT-BA BA-PU BA-TR BA-EG NO-SE SE-RU SE-DK DK-DE NO-DK PU-RU PU-TR TR-IR TR-CS TR-SY TR-BA IR-IQ IR-CS IR-PA IR-SA IQ-SY IQ-SA IQ-TR SY-IL SY-IQ SY-TR IL-EG IL-SA SA-YE SA-EG SA-EA YE-EA EG-LY LY-NW NW-WA NW-LY WA-EA EA-SA2 SA2-EA IR-PA PA-IN PA-CN PA-CS CS-RU CS-CN RU-CN RU-KR RU-JP CN-IN CN-SEA CN-KR CN-JP IN-SEA SEA-OC JP-KR AT-DE AT-CH AT-CZ AT-HU AT-IT AT-HR CH-DE CH-FR CH-IT NL-DE NL-BE BE-DE BE-FR BE-UK CZ-DE CZ-PU CZ-SK SK-PU SK-HU SK-UA HU-RO HU-RS HU-HR HU-UA RO-BG RO-RS RO-UA RO-BA BG-GR BG-RS BG-TR GR-BA GR-TR GR-IT RS-BA RS-HR HR-BA HR-IT PT-ES UK-IE IS-NO IS-UK FI-SE FI-RU FI-NO UA-PU UA-RU UA-TR UA-BA LB-SY LB-IL AF-PA AF-IR AF-TM AF-TJ AF-CN AF-CS TM-IR TM-CS TJ-CS TJ-CN"
 ).split(' ');
 const SEA=new Set("US-JP US-RU US-UK CA-UK CA-RU BR-WA UK-FR UK-NO UK-DE SEA-OC IN-AR AR-EA BA-EG JP-KR JP-CN RU-JP PU-TR AR-IR FR-NW AR-EG IL-EG IS-NO IS-UK GR-IT UA-TR BE-UK".split(' '));
-const SEA_ACCESS=new Set("PT IE IS FI GR HR RO BG UA NL BE LB US CA MX BR SC AN UK NO SE DK FR ES IT DE TR IR SA YE EG LY NW WA EA SA2 OC SEA JP KR CN IN IL SY".split(' '));
+const SEA_ACCESS=new Set("PT IE IS FI GR HR RO BG UA NL BE LB US CA MX BR SC AN UK NO SE DK FR ES IT DE TR IR SA YE EG LY NW WA EA SA2 OC SEA JP KR CN IN IL SY IQ PA".split(' '));
 const seaRoute=(a,b)=>{
   if(a===b||!SEA_ACCESS.has(a)||!SEA_ACCESS.has(b))return false;
   const lim = (NAVAL_POWER&& (NAVAL_POWER.has(own[a])||NAVAL_POWER.has(own[b]))) ? 22000 : 18000;
@@ -1866,7 +1866,11 @@ function dpPayT(c){return pay(c)}
 function dpHumanRegion(){return ids.filter(i=>own[i]===human).sort((a,b)=>arm[b]-arm[a])[0]}
 function dpRefuseWar(o){if(atWarWith(human,o)){log('❌ '+TI[o].n+' در جنگ با شماست و درخواست را رد کرد');render();return true}return false}
 function dpNA(o){if((rel[o]||50)<40)return log('⚠️ دوستی کمتر از ۴۰ است'),render();if(dpOn('na',human,o))return;if(!dpPayT(60))return render();DP().na[pk(human,o)]=round+10;chg(o,8);log('🕊 پیمان عدم تخاصم با <b>'+TI[o].n+'</b> تا دور '+(round+10));render();saveGame()}
-function dpDef(o){if((rel[o]||50)<55)return log('⚠️ برای پیمان دفاعی دوستی حداقل ۵۵ لازم است'),render();if(!dpPayT(80))return render();const k=pk(human,o),d=DP().def;d[k]=Math.max(d[k]||0,round)+10;chg(o,8);log('🛡 پیمان دفاعی با <b>'+TI[o].n+'</b> تا دور '+d[k]);render();saveGame()}
+function dpDef(o,bribe){bribe=bribe||0;if((rel[o]||50)<70)return log('⚠️ برای پیمان دفاعی دوستی حداقل ۷۰ لازم است'),render();if(atWarWith(human,o)||hasThreat(o,human)||hasThreat(human,o))return log('❌ در بحران/جنگ پیمان ممکن نیست'),render();
+ const pw=tot(human)/Math.max(1,tot(o)),p=Math.max(.05,Math.min(.95,(rel[o]-70)/60+.15+Math.min(.3,bribe/400)-(pw<.5?.15:0)));
+ if(!dpPayT(80+bribe))return render();
+ if(Math.random()>p){chg(o,-2);log('🙅 '+TI[o].n+' پیمان دفاعی را نپذیرفت (شانس '+Math.round(p*100)+'٪)'+(bribe?' — رشوه پذیرفته شد ولی کافی نبود':''));return render(),saveGame()}
+const k=pk(human,o),d=DP().def;d[k]=Math.max(d[k]||0,round)+10;chg(o,8);log('🛡 پیمان دفاعی با <b>'+TI[o].n+'</b> تا دور '+d[k]);render();saveGame()}
 function dpEco(o){if(hasPact(human,o))return;if((rel[o]||50)<50)return log('⚠️ دوستی کافی نیست'),render();if(!dpPayT(80))return render();ECO.pacts.push({a:human,b:o,since:round});chg(o,6);log('💱 پیمان اقتصادی با <b>'+TI[o].n+'</b> (تجارت ارزان‌تر)');render();saveGame()}
 function dpBoost(o){if(!dpPayT(5))return render();chg(o,2);log('📈 دوستی با '+TI[o].n+' +۲');render();saveGame()}
 function dpCallHelp(o,n){if(!dpOn('def',human,o)||dpRefuseWar(o))return;const src=ids.filter(i=>own[i]===o).sort((a,b)=>arm[b]-arm[a])[0],dst=dpHumanRegion();const give=Math.min(n,Math.max(0,(arm[src]||0)-5));if(give<1)return log('نیروی کافی ندارند'),render();arm[src]-=give;arm[dst]+=give;DP().loans.push({from:o,src,dst,n:give,back:round+5});log('🛡 '+TI[o].n+' '+give+' نیرو قرض داد (بازگشت دور '+(round+5)+')');render();saveGame()}
@@ -1915,7 +1919,7 @@ function dipHTML(){
  const row=x=>'<div class="action-row" style="flex-wrap:wrap">'+x+'</div>';
  h+='<div class="card"><div class="card-title" style="color:#ffd36b">'+(FLAG[o]||'')+' '+TI[o].n+'</div><div class="bar"><i style="width:'+r+'%;background:hsl('+(r*1.2)+',70%,42%)"></i><span>دوستی '+r+'</span></div>';
  h+='<div style="font-size:10px;line-height:1.8">'+(dpOn('na',human,o)?'🕊 عدم تخاصم تا دور '+D.na[pk(human,o)]+'<br>':'')+(dpOn('def',human,o)?'🛡 دفاعی تا دور '+D.def[pk(human,o)]+'<br>':'')+(hasPact(human,o)?'💱 پیمان اقتصادی فعال<br>':'')+(dpOn('peace',human,o)?'☮️ صلح تا دور '+D.peace[pk(human,o)]+'<br>':'')+(war?'<span style="color:#e55">⚔️ در جنگ</span><br>':'')+'نیرو: '+tot(o)+' · وزن رأی: '+unVoteWeight(o)+'</div></div>';
- h+='<div class="card"><div class="card-title">📜 پیمان‌ها</div>'+row(B('🕊 عدم تخاصم (۶۰) ۱۰ دور','dpNA(\''+o+'\')','green')+B('🛡 دفاعی (۸۰) '+(dpOn('def',human,o)?'تمدید':'۱۰ دور'),'dpDef(\''+o+'\')','green')+B('💱 اقتصادی (۸۰)','dpEco(\''+o+'\')','green')+B('📈 +۲٪ دوستی (۵)','dpBoost(\''+o+'\')'));
+ h+='<div class="card"><div class="card-title">📜 پیمان‌ها</div>'+row(B('🕊 عدم تخاصم (۶۰) ۱۰ دور','dpNA(\''+o+'\')','green')+B('🛡 دفاعی (۸۰) '+(dpOn('def',human,o)?'تمدید':'۱۰ دور'),'dpDef(\''+o+'\')','green')+B('🛡+💰۱۰۰ رشوه','dpDef(\''+o+'\',100)','green')+B('🛡+💰۳۰۰ رشوه','dpDef(\''+o+'\',300)','green')+B('💱 اقتصادی (۸۰)','dpEco(\''+o+'\')','green')+B('📈 +۲٪ دوستی (۵)','dpBoost(\''+o+'\')'));
  if(dpOn('def',human,o))h+='<div style="font-size:11px;margin-top:4px">درخواست نیروی قرضی (۵ دور):</div>'+row([10,20,30].map(n=>B(n+'🪖','dpCallHelp(\''+o+'\','+n+')','cyan')).join(''));
  h+='</div>';
  h+='<div class="card"><div class="card-title">🎁 ارسال</div>'+row([1,3,5,10].map(n=>B(n+'🪖','gift(\''+o+'\','+n+')')).join(''));
@@ -4092,7 +4096,7 @@ const SANC_D={
   full:'ترکیب محدودیت‌های مالی، منابع و تجارت'
 };
 const P5=['US','CN','RU','UK','FR'];
-const SANC_LEN=14;
+const SANC_LEN=20;
 function sancAct(){return ECO.sanc.filter(s=>s.until>=round)}
 function tradeDependence(o,t){
   // سهم قراردادهای فعال/اخیر o با t از ظرفیت تجارت o
@@ -5133,7 +5137,12 @@ addEventListener('resize',()=>{try{chart.resize();setTimeout(fit,80)}catch(e){}}
   const set={war:[secs[0],secs[1]],dip:[secs[2],secs[3]],eco:[secs[4],secs[5]],cor:[]};
   let body='<div class="cols" style="column-count:1">'+(set[pt]||[]).map(s=>s.outerHTML).join('')+'</div>';
   if(pt==='eco'){const e=typeof ecoPaperHTML==='function'?ecoPaperHTML():'';body+=e}
-  if(pt==='cor')body='<section><h3 style="font-size:13px;border-bottom:2px solid #231c10">🕵️ گزارش خبرنگاران (ممکن است نادقیق باشد)</h3>'+rumors2().join('')+'</section>';
+  if(pt==='cor'){const N=x=>(TI[x]?TI[x].n:x),L=[];
+   Object.values(threats).filter(t=>t.until>=round).forEach(t=>L.push('<div class="rumor"><b>'+N(t.from)+' '+N(t.to)+' را تهدید کرد</b> — '+(TH_N[thSt(t)]||'سطح '+thSt(t))+'، اعتبار تا دور '+t.until+'. <i>منبع: ثبت رسمی تهدید</i></div>'));
+   ids.forEach(i=>{});[...new Set(ids.map(i=>own[i]))].forEach(a=>[...new Set(ids.map(i=>own[i]))].forEach(b=>{if(a<b&&atWarWith(a,b))L.push('<div class="rumor"><b>جنگ: '+N(a)+' و '+N(b)+'</b> <i>منبع: گزارش خبرنگار میدانی</i></div>')}));
+   diploNews.slice(-15).reverse().forEach(x=>L.push('<div class="rumor">'+x+' <i>منبع: وزارت خارجه/خبرگزاری</i></div>'));
+   (agg||[]).slice(-6).forEach(a=>L.push('<div class="rumor">گزارش حمله: '+N(a.a)+' به '+N(a.d)+' (دور '+a.r+') <i>منبع: تأییدشده</i></div>'));
+   body='<section><h3 style="font-size:13px;border-bottom:2px solid #231c10">📰 گزارش خبرنگاران — فقط رویدادهای ثبت‌شده</h3>'+(L.join('')||'<div class="rumor">رویداد مهمی ثبت نشده است.</div>')+'</section>'}
   const head=sh.innerHTML.split('<div class="cols">')[0];
   return '<div class="paper-sheet">'+head+'<div id="paperTabs">'+tabs.map(t=>`<button class="${t[0]===pt?'on':''}" onclick="paperTab('${t[0]}')">${t[1]}</button>`).join('')+'</div>'+body+btn.outerHTML+'</div>'};
  window.__bp=buildPaper;
@@ -5151,10 +5160,10 @@ addEventListener('resize',()=>{try{chart.resize();setTimeout(fit,80)}catch(e){}}
   if(rl<=30)return `سیاست‌های ${TI[human].n} تهدیدی برای منطقه است؛ در صورت ادامه، واکنش خواهیم داد.`;
   return `ما بی‌طرفی فعال را ترجیح می‌دهیم و مخالف تحریم‌های یک‌جانبه هستیم.`};
  function showUNS(){let b=$('unBox');if(!b){b=document.createElement('div');b.id='unBox';document.body.appendChild(b)}
-  const ns=names().sort((x,y)=>ids.filter(i=>own[i]===y).length-ids.filter(i=>own[i]===x).length).slice(0,10);
+  const ns=names().sort((x,y)=>ids.filter(i=>own[i]===y).length-ids.filter(i=>own[i]===x).length).slice(0,12);
   let off=null,best=-8,hot=0;Object.keys(r2o).forEach(k=>{if(r2o[k]<=-8)hot++;if(r2o[k]<best){for(const a of ids){if(k.startsWith(a)){const bb=k.slice(a.length);if(ids.includes(bb)&&own[a]!==own[bb]){best=r2o[k];off=own[a]}break}}}});
   const tension=Math.min(100,hot*8),tl=tension>=60?'بالا':tension>=30?'متوسط':'پایین';
-  const card=o=>`<div class="uc"><div class="uh">${FLAG[o]||'🏳️'}<div><b>${TI[o].n}</b><small>${o===human?'شما':'عضو نشست'}</small></div></div><div class="ub">${stmt(o)}</div><div class="uf">⏱ بیانیه ثبت شد</div></div>`;
+  const card=o=>`<div class="uc"><div class="uh">${FLAG[o]||'🏳️'}<div><b>${TI[o].n}</b><small>${o===human?'شما':'عضو نشست'}</small></div></div><div class="ub">${window.__stmt36?window.__stmt36(o,stmt):stmt(o)}</div><div class="uf">⏱ بیانیه ثبت شد</div></div>`;
   b.innerHTML=`<div class="un"><div class="uhd"><div><h2>🏛️ نشست اضطراری سازمان ملل</h2><div class="sp2">جهان در خطر — دور ${round}</div></div><div class="ust"><b>نشست باز است</b><span>دور ${round}</span></div></div>
   <div class="ugrid">${ns.map(card).join('')}</div>
   <div class="ufoot"><div class="urule"><b>قوانین نشست</b><div>هر کشور یک بیانیه دارد.</div><div>بیانیه‌ها پس از ثبت قطعی‌اند.</div></div>
@@ -5163,7 +5172,7 @@ addEventListener('resize',()=>{try{chart.resize();setTimeout(fit,80)}catch(e){}}
   const c=()=>{b.remove()};b.querySelector('#unX').onclick=c;
   b.querySelector('#unF').onclick=()=>{ns.forEach(o=>chg(o,3));log('🏛️ رایزنی در سازمان ملل؛ روابط بهبود یافت');c();render()};
   const w=b.querySelector('#unW');if(w)w.onclick=()=>{ns.forEach(o=>{if(o!==off&&(rel[o]||50)>=40){chg(o,2);try{hchg(o,off,-8)}catch(e){}}});chg(off,-5);log('📣 به همسایگان هشدار دادید؛ فشار روی '+TI[off].n+' بیشتر شد');c();render()}};
- const _mp=maybePaper;maybePaper=function(){if(human&&!over&&phase==='player'&&round>=12&&round%12===0&&unRound!==round){unRound=round;try{showUNS()}catch(e){console.error(e)}}_mp()};
+ const _mp=maybePaper;maybePaper=function(){if(human&&!over&&phase==='player'&&round>=10&&round%10===0&&unRound!==round){unRound=round;try{window.__unSession&&window.__unSession()}catch(e){console.error(e)}}_mp()};
 
  // --- full guide
  showGuide=function(){const sec=(t,x)=>`<li><b>${t}:</b> ${x}</li>`;
@@ -5217,6 +5226,677 @@ addEventListener('resize',()=>{try{chart.resize();setTimeout(fit,80)}catch(e){}}
  };
  const b=document.getElementById('mOff');if(b)b.onclick=window.menuOffline;
 })();
+
+// ===== v36: 3-level threats (5 rounds each), UN verdict after attack, live summit =====
+(function(){
+ const N=o=>TI[o]?TI[o].n:o;
+ // --- threats: 3 levels × 5 rounds; attack window opens after level 3 has lasted 5 rounds
+ issueThreat=function(from,to){
+  if(!from||!to||from===to)return log('هدف نامعتبر');
+  const k=threatKey(from,to),old=threats[k];
+  if(old&&old.until>=round){
+   const st=thSt(old);
+   if(st>=3)return log('تهدید در بالاترین سطح است'),render();
+   if(round<old.st0+5)return log('برای ارتقای تهدید '+(old.st0+5-round)+' دور صبر کنید'),render();
+   if(from===human&&!pay(2))return render();
+   old.stage=st+1;old.st0=round;old.until=round+15;
+   if(from===human){rel[to]=Math.max(0,(rel[to]||50)-8);log('⚠️ تهدید به سطح '+old.stage+' ('+TH_N[old.stage]+') علیه '+N(to))}
+   addDiploNews('⚠️ '+N(from)+' تهدید علیه '+N(to)+' را به سطح '+old.stage+' رساند: '+TH_N[old.stage]);
+   render();saveGame();return;
+  }
+  if(from===human&&!pay(2))return render();
+  threats[k]={from,to,since:round,st0:round,stage:1,until:round+20,level:0};
+  if(from===human){rel[to]=Math.max(0,(rel[to]||50)-12);log('⚠️ تهدید سطح ۱ (کلامی) علیه '+N(to))}
+  addDiploNews('⚠️ '+N(from)+'، '+N(to)+' را تهدید کرد (سطح ۱: '+TH_N[1]+')');
+  render();saveGame();
+ };
+ // keep threats alive through all 3 levels
+ const keepAlive=()=>Object.values(threats).forEach(t=>{if(t.until>=round&&thSt(t)<3)t.until=Math.max(t.until,t.st0+8);if(thSt(t)>=3)t.until=Math.max(t.until,t.st0+20)});
+ // --- AI threat ladder
+ function aiThreats(){
+  if(round<8)return;
+  ownersNow().forEach(o=>{
+   if(o===human||cnt(o)<1)return;
+   const live=Object.values(threats).find(t=>t.from===o&&t.until>=round);
+   if(live){
+    if(thSt(live)<3&&round>=live.st0+5)issueThreat(o,live.to);
+    return;
+   }
+   if(Math.random()>.035)return;
+   const tg=ownersNow().filter(x=>x!==o&&!peace(o,x)&&!isUNHostile(x)).map(x=>({x,s:(typeof grievanceScore==='function'?grievanceScore(x,o):0)+Math.random()*20+(CAMP[o]&&CAMP[o]===CAMP[x]?-40:0)})).sort((a,b)=>b.s-a.s)[0];
+   if(tg&&tg.s>12)issueThreat(o,tg.x);
+  });
+ }
+ // --- aggression detection
+ const agg=[];window.__agg=agg;let snap=null,lastV={};
+ const noteAgg=(a,d,kind)=>{if(!a||!d||a===d)return;let e=agg.find(x=>x.a===a&&x.d===d);
+  if(!e){e={a,d,kind,r:round,air:0,gr:0,pend:0,tot:0};agg.push(e)}
+  e.r=round;if(kind==='ground'){e.gr++;e.kind='ground'}else e.air++;e.pend++;e.tot++;
+  try{window.__unxOnAtk&&window.__unxOnAtk(a,d,kind)}catch(_){}};
+ const _strike=strike;
+ strike=function(k,src,dst,n,owner,sub){
+  const d=dst&&own[dst],ok=owner&&d&&d!==owner;
+  _strike.apply(this,arguments);
+  if(ok&&(k==='a'||k==='m'||k==='d'||k==='n'))noteAgg(owner,d,'air');
+ };
+ function scanOwners(){
+  const cur={};ids.forEach(i=>cur[i]=own[i]);
+  if(snap)ids.forEach(i=>{if(snap[i]&&cur[i]&&snap[i]!==cur[i])noteAgg(cur[i],snap[i],'ground')});
+  snap=cur;
+ }
+ // --- UN verdict
+ function pickVote(v,a,d){
+  if(v===d)return 'no';
+  if(v===a)return 'no';
+  const rA=relBetween(v,a),rD=relBetween(v,d);
+  let sc=(rD-rA)/60+(hasThreat(a,v)?.4:0)+(hasThreat(a,d)?.3:0)+(Math.random()-.5)*.5;
+  if(CAMP[v]&&CAMP[v]===CAMP[a])sc-=.6;
+  if(CAMP[v]&&CAMP[v]===CAMP[d])sc+=.4;
+  if(['US','CN','RU'].includes(v)&&['US','CN','RU'].includes(a))sc-=.6;
+  if(sc<0)return 'no';
+  const war=(pressure[v]||0)<25&&nationPower(v)>60;
+  return sc>.75&&war?'ground':sc>.55&&nationPower(v)>40?'air':'sanction';
+ }
+ function verdict(x){
+  const a=x.a,d=x.d,votes={},w={ground:0,air:0,sanction:0,no:0};
+  ownersNow().forEach(v=>{
+   if(v===human&&v!==a&&v!==d){votes[v]=null;return}
+   votes[v]=pickVote(v,a,d);
+  });
+  const finish=()=>{
+   ownersNow().forEach(v=>{if(votes[v]==null)votes[v]='sanction'});
+   Object.keys(w).forEach(k=>w[k]=0);
+   Object.keys(votes).forEach(v=>w[votes[v]]+=unVoteWeight(v));
+   const yes=w.ground+w.air+w.sanction,pass=yes>w.no;
+   let out;
+   if(!pass)out='❌ قطعنامه رد شد؛ هیچ اتفاقی نمی‌افتد.';
+   else{
+    const top=['ground','air','sanction'].sort((p,q)=>w[q]-w[p])[0];
+    const hostile=top!=='sanction';
+    if(hostile){UN.warAuth[a]={until:round+5,by:'UN',kind:top};out='✅ '+N(a)+' متخاصم اعلام شد: '+(top==='ground'?'حملهٔ زمینی':'حملهٔ هوایی')+' هماهنگ به مدت ۵ دور مجاز است.'}
+    else out='✅ تحریم شکننده علیه '+N(a)+' تصویب شد (۲۰ دور).';
+    try{
+     const sp=ownersNow().filter(v=>votes[v]!=='no'&&v!==a);
+     const before=ECO.sanc.length;
+     ecoApplySanction({target:a,kind:hostile?'full':'full',by:'UN',votes:Object.fromEntries(Object.entries(votes).map(([k,v])=>[k,v==='no'?'no':'yes']))});
+     ECO.sanc.slice(before).forEach(s=>{s.until=round+20;s.fragile=!hostile});
+    }catch(e){console.error(e)}
+   }
+   addDiploNews('🏛️ رأی سازمان ملل علیه '+N(a)+': '+out);log('🏛️ '+out);
+   showVerdict(x,votes,w,out);saveGame();render();
+  };
+  if(votes[human]===null){
+   showVotePick(x,v=>{votes[human]=v;finish()});
+  }else finish();
+ }
+ const LBL={ground:'🪖 حملهٔ زمینی',air:'✈️ حملهٔ هوایی',sanction:'🧱 تحریم شکننده',no:'✋ مخالف'};
+ function showVotePick(x,cb){
+  const b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:130;background:#000c;display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl';
+  b.innerHTML=`<div style="background:#0d1a28;border:2px solid #c9a961;border-radius:14px;padding:16px;max-width:420px;color:#e8eef5;text-align:center"><h3 style="color:#f2d98b;margin:0 0 8px">🏛️ رأی‌گیری: ${N(x.a)} به ${N(x.d)} حمله کرد</h3><p style="font-size:13px">آیا ${N(x.a)} متخاصم اعلام شود؟ رأی شما علنی اعلام می‌شود.</p><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center">${['ground','air','sanction','no'].map(k=>`<button class="btn ${k==='no'?'red':'green'}" data-k="${k}">${LBL[k]}</button>`).join('')}</div></div>`;
+  document.body.appendChild(b);
+  b.querySelectorAll('button').forEach(e=>e.onclick=()=>{b.remove();cb(e.dataset.k)});
+ }
+ function showVerdict(x,votes,w,out){
+  const b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:130;background:#000c;display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl';
+  const rows=Object.keys(votes).map(v=>`<div style="font-size:12px;padding:2px 0">${FLAG[v]||''} <b>${N(v)}</b>: ${LBL[votes[v]]}</div>`).join('');
+  b.innerHTML=`<div style="background:#0d1a28;border:2px solid #c9a961;border-radius:14px;padding:16px;max-width:460px;width:100%;max-height:90vh;overflow:auto;color:#e8eef5"><h3 style="color:#f2d98b;margin:0 0 6px;text-align:center">🏛️ حکم سازمان ملل</h3><p style="font-size:13px;text-align:center">${N(x.a)} ← ${N(x.d)}${cnt(x.d)<1?' (کشور فتح شد)':''}</p><p style="text-align:center;font-weight:800">${out}</p><p style="font-size:11px;color:#9fb3c6;text-align:center">زمینی ${w.ground} · هوایی ${w.air} · تحریم ${w.sanction} · مخالف ${w.no}</p><div>${rows}</div><button class="btn gold" style="width:100%;margin-top:10px">بستن</button></div>`;
+  document.body.appendChild(b);b.querySelector('button').onclick=()=>b.remove();
+ }
+ // --- live summit statements
+ window.__stmt36=function(o,fallback){
+  const inc=Object.values(threats).filter(t=>t.to===o&&t.until>=round&&t.from!==o);
+  const out=Object.values(threats).filter(t=>t.from===o&&t.until>=round);
+  const sanc=ECO.sanc.find(s=>s.target===o&&s.until>=round);
+  if(inc.length){const t=inc.sort((p,q)=>thSt(q)-thSt(p))[0];return `⚠️ ${N(t.from)} قصد حمله به ما دارد؛ تهدید در سطح ${thSt(t)} (${TH_N[thSt(t)]}). از شورا می‌خواهیم پیش از وقوع جنگ مداخله کند.`}
+  if(isUNHostile(o))return `ما متخاصم اعلام شده‌ایم، اما این حکم را ناعادلانه می‌دانیم و از خود دفاع می‌کنیم.`;
+  if(sanc)return `تحریم علیه ما غیرقانونی است؛ هر کشور ناقض آن در آینده پاسخ خواهد گرفت.`;
+  if(out.length){const t=out[0];return `منافع امنیتی ما در برابر ${N(t.to)} در خطر است؛ به‌دلیل «${TH_N[thSt(t)]}» همچنان آمادهٔ همهٔ گزینه‌ها هستیم.`}
+  const hot=Object.values(threats).filter(t=>t.until>=round&&t.to!==o&&t.from!==o&&thSt(t)>=2)[0];
+  if(hot)return `نگران تنش ${N(hot.from)} و ${N(hot.to)} هستیم؛ در صورت حمله، به تحریم یا اقدام جمعی رأی می‌دهیم.`;
+  return fallback?fallback(o):'ما خواهان ثبات هستیم.';
+ };
+ // --- per-round hook
+ const _mp=maybePaper;
+ maybePaper=function(){
+  try{keepAlive();aiThreats();scanOwners();
+   while(false){const x=agg.shift();const key=x.a+'>'+x.d;
+    if(lastV[key]&&round-lastV[key]<5||isUNHostile(x.a)||peace(x.a,x.d))continue;
+    if(UN.warAuth[x.d]&&UN.warAuth[x.d].until>=round)continue;
+    lastV[key]=round;verdict(x);break}
+  }catch(e){console.error(e)}
+  _mp();
+ };
+ const _eg=window.showGuide;
+ document.title='The World at Risk v37';
+})();
+
+/* ===== v37: Diplomacy command room ===== */
+(function(){
+const st=document.createElement('style');st.textContent=`
+.dc-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px}
+.dc-sum div{background:#0b1722;border:1px solid var(--line);border-radius:8px;padding:5px 2px;text-align:center}
+.dc-sum b{display:block;font-size:17px}.dc-sum span{font-size:9px;color:var(--txt-dim)}
+.dc-h{font-size:11px;font-weight:700;color:var(--gold-hi);margin:8px 0 4px;display:flex;justify-content:space-between}
+.dc-act{border:1px solid var(--gold);background:#1d1a10;border-radius:8px;padding:6px;margin-bottom:4px;font-size:11px;line-height:1.7}
+.dc-act.red{border-color:var(--red);background:#22110f}
+.dc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:4px}
+.dc-c{cursor:pointer;background:#0b1722;border:1px solid var(--line);border-inline-start:4px solid var(--txt-mute);border-radius:8px;padding:4px 5px;font-size:10px;line-height:1.5}
+.dc-c.f{border-inline-start-color:var(--green-hi)}.dc-c.e{border-inline-start-color:var(--red)}.dc-c.w{border-inline-start-color:var(--red);background:#22110f}.dc-c.on{outline:2px solid var(--gold)}
+.dc-c i{font-style:normal;color:var(--txt-dim);font-size:9px}
+.dc-det summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--cyan-hi);padding:5px 0;list-style:none}
+.dc-det{border-top:1px solid var(--line);margin-top:4px}
+.dc-bar{height:8px;background:#0b1722;border-radius:4px;overflow:hidden;margin:4px 0}.dc-bar i{display:block;height:100%}
+`;document.head.appendChild(st);
+const cls=o=>{const r=rel[o]||50;return atWarWith(human,o)?'w':r>=65?'f':r<35?'e':''};
+const lab=o=>{const r=rel[o]||50;return atWarWith(human,o)?'در جنگ':r>=80?'متحد':r>=65?'دوست':r<20?'دشمن':r<35?'خصمانه':'خنثی'};
+const col=r=>r>=65?'var(--green-hi)':r<35?'var(--red)':'var(--gold)';
+function card(o){const D=DP(),r=Math.round(rel[o]||50),b=[];
+ if(dpOn('def',human,o))b.push('🛡');if(dpOn('na',human,o))b.push('🕊');if(hasPact(human,o))b.push('💱');if(hasThreat(o,human))b.push('⚠️');if(hasThreat(human,o))b.push('📤');
+ return '<div class="dc-c '+cls(o)+(o===dipSel?' on':'')+'" onclick="dipSel=\''+o+'\';render()"><div>'+(FLAG[o]||'🏳️')+' <b>'+TI[o].n+'</b></div><i>'+lab(o)+' · '+r+'</i> '+b.join('')+'</div>'}
+window.dipHTML=function(){
+ const ow=[...new Set(ids.map(i=>own[i]))].filter(o=>o!==human).sort((a,b)=>tot(b)-tot(a)),D=DP();
+ const B=(t,fn,c)=>'<button class="btn s '+(c||'')+'" onclick="'+fn+'">'+t+'</button>';
+ const row=x=>'<div class="action-row" style="flex-wrap:wrap">'+x+'</div>';
+ if(!ow.includes(dipSel)){
+  const fr=ow.filter(o=>cls(o)==='f'),en=ow.filter(o=>cls(o)==='e'||cls(o)==='w'),thr=ow.filter(o=>hasThreat(o,human)),wr=ow.filter(o=>atWarWith(human,o));
+  const offers=ow.filter(o=>D.offers&&D.offers[o]&&hasThreat(human,o));
+  let h='<div class="card"><div class="card-title">🎖 اتاق فرمان دیپلماسی <button class="btn s" onclick="setTab(\'un\')" style="float:left">🏛️ ملل</button></div>';
+  h+='<div class="dc-sum"><div><b style="color:var(--green-hi)">'+fr.length+'</b><span>دوست</span></div><div><b style="color:var(--red)">'+en.length+'</b><span>دشمن</span></div><div><b style="color:var(--gold)">'+(thr.length+wr.length)+'</b><span>بحران</span></div><div><b>'+(thr.length+offers.length)+'</b><span>نیاز به تصمیم</span></div></div>';
+  h+='<div class="dc-h"><span>🔔 تصمیم‌های منتظر شما</span></div>';
+  let any=false;
+  thr.forEach(o=>{any=true;const t=threats[threatKey(o,human)],n=(t.level||10)*4+10;h+='<div class="dc-act red">⚠️ <b>'+TI[o].n+'</b> شما را تهدید کرده ('+(TH_N[thSt(t)]||'')+')<br>'+row(B('💰'+n+' باج','dpBuyOff(\''+o+'\',\'money\','+n+')')+B('جزئیات','dipSel=\''+o+'\';render()','cyan'))+'</div>'});
+  offers.forEach(o=>{any=true;const of=D.offers[o];h+='<div class="dc-act">💬 '+TI[o].n+' پیشنهاد می‌دهد: '+of.n+' '+of.k+'<br>'+row(B('پذیرش','dpAccept(\''+o+'\')','green'))+'</div>'});
+  wr.forEach(o=>{any=true;h+='<div class="dc-act red">⚔️ جنگ با '+TI[o].n+' — '+B('مذاکرهٔ صلح','dipSel=\''+o+'\';render()','cyan')+'</div>'});
+  if(!any)h+='<div style="font-size:11px;color:var(--txt-dim)">✅ تصمیم فوری وجود ندارد.</div>';
+  const out=ow.filter(o=>hasThreat(human,o));
+  if(out.length)h+='<div class="dc-h"><span>📤 تهدیدهای شما</span></div>'+out.map(o=>{const t=threats[threatKey(human,o)];return '<div style="font-size:11px">'+(FLAG[o]||'')+' '+TI[o].n+' — '+(TH_N[thSt(t)]||'')+' · تا دور '+t.until+'</div>'}).join('');
+  const pc=ow.filter(o=>dpOn('def',human,o)||dpOn('na',human,o)||hasPact(human,o));
+  if(pc.length)h+='<div class="dc-h"><span>📜 پیمان‌های فعال</span></div>'+pc.map(o=>'<div style="font-size:11px">'+(FLAG[o]||'')+' '+TI[o].n+' '+(dpOn('def',human,o)?'🛡 ':'')+(dpOn('na',human,o)?'🕊 ':'')+(hasPact(human,o)?'💱':'')+'</div>').join('');
+  h+='</div>';
+  const grp=(t,l)=>l.length?'<div class="dc-h"><span>'+t+'</span><span style="color:var(--txt-dim)">'+l.length+'</span></div><div class="dc-grid">'+l.map(card).join('')+'</div>':'';
+  const neu=ow.filter(o=>!fr.includes(o)&&!en.includes(o));
+  const CT={'آمریکای شمالی':'US CA MX','آمریکای جنوبی':'BR SC AN','اروپا':'DE FR ES NO SE DK UK IT BA PU RU','خاورمیانه':'IR TR IL SY SA YE IQ','آفریقا':'EG LY NW WA EA SA2','آسیا':'CN IN PA CS SEA JP KR','اقیانوسیه':'OC'};
+  let cg='';Object.keys(CT).forEach(k=>{const set=CT[k].split(' ');const l=ow.filter(o=>set.includes(o));if(l.length)cg+='<div class="dc-h"><span>🌍 '+k+'</span><span style="color:var(--txt-dim)">'+l.length+'</span></div><div class="dc-grid">'+l.map(card).join('')+'</div>'});
+  const oth=ow.filter(o=>!Object.values(CT).some(v=>v.split(' ').includes(o)));if(oth.length)cg+=grp('سایر',oth);
+  h+='<div class="card">'+cg+'<div style="font-size:10px;color:var(--txt-dim);margin-top:4px">رنگ کارت = وضعیت رابطه (دوست/خنثی/دشمن)</div></div>';
+  return h;
+ }
+ const o=dipSel,r=Math.round(rel[o]||50),war=atWarWith(human,o);
+ let h='<div class="card"><button class="btn s" onclick="dipSel=null;render()">◀ اتاق فرمان</button> <button class="btn s" onclick="setTab(\'un\')">🏛️ ملل</button></div>';
+ h+='<div class="card"><div class="card-title" style="color:var(--gold-hi)">'+(FLAG[o]||'')+' '+TI[o].n+' <span style="font-size:10px;color:'+col(r)+'">'+lab(o)+'</span></div><div class="dc-bar"><i style="width:'+r+'%;background:'+col(r)+'"></i></div>';
+ h+='<div style="font-size:11px;line-height:1.8">دوستی: <b>'+r+'</b> · نیرو: <b>'+tot(o)+'</b> (شما '+tot(human)+')<br>'+(dpOn('na',human,o)?'🕊 عدم تخاصم تا دور '+D.na[pk(human,o)]+'<br>':'')+(dpOn('def',human,o)?'🛡 دفاعی تا دور '+D.def[pk(human,o)]+'<br>':'')+(hasPact(human,o)?'💱 پیمان اقتصادی<br>':'')+(dpOn('peace',human,o)?'☮️ صلح تا دور '+D.peace[pk(human,o)]+'<br>':'')+(war?'<span style="color:var(--red)">⚔️ در جنگ</span>':'')+'</div></div>';
+ const t2=threats[threatKey(o,human)];
+ if(t2&&t2.until>=round){const n=(t2.level||10)*4+10;h+='<div class="dc-act red">⚠️ '+TI[o].n+' شما را تهدید کرده ('+(TH_N[thSt(t2)]||'')+', سطح '+(t2.level??'؟')+')'+row(B('💰'+n,'dpBuyOff(\''+o+'\',\'money\','+n+')')+B('⛽','dpBuyOff(\''+o+'\',\'fuel\','+n+')')+B('🔩','dpBuyOff(\''+o+'\',\'metal\','+n+')')+B('🪖','dpBuyOff(\''+o+'\',\'troops\','+Math.ceil(n/4)+')'))+'</div>'}
+ const t1=threats[threatKey(human,o)];
+ if(t1&&t1.until>=round){h+='<div class="dc-act">📤 تهدید شما: '+(TH_N[thSt(t1)]||'')+' تا دور '+t1.until+'، سطح '+(t1.level??'؟')+'، حمله از دور '+(t1.since+5);const of=D.offers[o];if(of)h+=row(B('پذیرش پیشنهاد: '+of.n+' '+of.k,'dpAccept(\''+o+'\')','green'));h+='</div>'}
+ h+='<div class="card">';
+ h+='<details class="dc-det" open><summary>📜 پیمان‌ها</summary>'+row(B('🕊 عدم تخاصم (۶۰)','dpNA(\''+o+'\')','green')+B('💱 اقتصادی (۸۰)','dpEco(\''+o+'\')','green')+B('📈 دوستی (۵)','dpBoost(\''+o+'\')'))+'<div style="font-size:10px;color:var(--txt-dim);margin-top:4px">🛡 پیمان دفاعی (دوستی ≥۷۰؛ پذیرش تضمینی نیست، رشوه شانس را بالا می‌برد؛ ۳ پول در هر دور)</div>'+row(B('🛡 (۸۰)'+(dpOn('def',human,o)?' تمدید':''),'dpDef(\''+o+'\')','green')+B('+💰۱۰۰','dpDef(\''+o+'\',100)','green')+B('+💰۳۰۰','dpDef(\''+o+'\',300)','green'))+(dpOn('def',human,o)?'<div style="font-size:10px;margin-top:4px">نیروی قرضی (۵ دور):</div>'+row([10,20,30].map(n=>B(n+'🪖','dpCallHelp(\''+o+'\','+n+')','cyan')).join('')):'')+'</details>';
+ h+='<details class="dc-det"><summary>🎁 ارسال و درخواست</summary>'+row([1,3,5,10].map(n=>B(n+'🪖','gift(\''+o+'\','+n+')')).join(''));
+ [['money','💰',[50,100,250]],['fuel','⛽',[20,50,100]],['metal','🔩',[20,50,100]]].forEach(([k,ic,a])=>{h+=row(a.map(n=>B(ic+n,'giftRes(\''+o+'\',\''+k+'\','+n+')')).join(''))});
+ h+=row(B('✈1','dpSend(\''+o+'\',\'air\',1)')+B('🚀2','dpSend(\''+o+'\',\'msl\',2)')+B('🛩2','dpSend(\''+o+'\',\'drone\',2)'));
+ h+='<div style="font-size:10px;color:var(--txt-dim);margin-top:4px">درخواست (در جنگ رد می‌شود):</div>'+row(B('✈1','dpReqEq(\''+o+'\',\'air\',1)','cyan')+B('🚀3','dpReqEq(\''+o+'\',\'msl\',3)','cyan')+B('🪖10','dpReqEq(\''+o+'\',\'troops\',10)','cyan'))+row([['money','💰',100],['fuel','⛽',50],['metal','🔩',50]].map(([k,ic,n])=>B(ic+n,'dpReqRes(\''+o+'\',\''+k+'\','+n+')','cyan')).join(''))+'</details>';
+ if(war||(r2o[human+o]||0)<-5||(r2o[o+human]||0)<-5){const sg=tot(human)>=tot(o);h+='<details class="dc-det" open><summary>☮️ صلح</summary><div style="font-size:10px;color:var(--txt-dim)">'+(sg?'شما قوی‌ترید: غرامت بگیرید':'او قوی‌تر است: غرامت می‌خواهد')+'</div>'+row(B('💰','dpPeace(\''+o+'\',\'money\')')+B('⛽','dpPeace(\''+o+'\',\'fuel\')')+B('🔩','dpPeace(\''+o+'\',\'metal\')')+B('🪖','dpPeace(\''+o+'\',\'troops\')'))+'</details>'}
+ h+='<details class="dc-det"><summary>⚠️ تهدید</summary><div style="font-size:10px;color:var(--txt-dim)">حمله ۵ دور پس از تهدید مجاز می‌شود.</div>'+row(B('اعلام تهدید (۲)','issueThreat(human,\''+o+'\')','red'))+'</details></div>';
+ return h;
+};
+})();
+/* v37: AI amphibious invasion */
+(function(){const _ao=aiOrders;aiOrders=function(o){_ao.apply(this,arguments);try{
+ if(inGracePeriod()||o===human||Math.random()>.3)return;
+ const th=Object.values(threats).filter(t=>t.from===o&&t.until>=round&&thSt(t)>=3&&round>=t.st0+5);
+ for(const t of th){const c=canAttackNation(o,t.to);if(!c.ok)continue;
+  const srcs=ids.filter(i=>own[i]===o&&arm[i]>=40&&SEA_ACCESS.has(i)).sort((a,b)=>arm[b]-arm[a]);
+  for(const src of srcs){const tg=ids.filter(i=>own[i]===t.to&&SEA_ACCESS.has(i)&&!ADJ[src].has(i)&&seaRoute(src,i)).sort((a,b)=>arm[a]-arm[b])[0];
+   if(!tg)continue;const n=Math.min(300,Math.floor((arm[src]-1)/5)*5);if(n<30||n<arm[tg]*1.1)continue;
+   arm[src]-=n;dispatch({id:++did,owner:o,at:src,n,state:'idle',route:'naval',to:tg},tg,TRAVEL*Math.max(2,Math.ceil(distKm(src,tg)/2500)));
+   addDiploNews(TI[o].n+' نیروی دریایی-زمینی ('+n+' نفر) را به سواحل '+TI[tg].n+' اعزام کرد');return}}
+}catch(e){console.warn(e)}}})();
+/* v37: pact upkeep + breach */
+(function(){const od=window.dpTick;if(!od)return;
+window.dpTick=function(){od();try{const D=DP();Object.keys(D.def).forEach(k=>{if(D.def[k]<round)return;const o=k.split('|').find(x=>x!==human);if(!o)return;
+ const m=eSt(human);if(atWarWith(human,o)){D.def[k]=round-1;rel[o]=Math.max(0,(rel[o]||50)-30);log('💔 پیمان دفاعی با '+TI[o].n+' به‌خاطر جنگ شکست؛ دوستی −۳۰');return}
+ if((m.money||0)>=3)m.money-=3;else{D.def[k]=round-1;chg(o,-10);log('⚠️ هزینهٔ پیمان با '+TI[o].n+' پرداخت نشد؛ پیمان لغو شد')}})}catch(e){console.error(e)}}})();
+
+/* ===== v38 UNSC module (extends ECO.sanc / ecoApplySanction) ===== */
+;(function(){try{
+const X=()=>{if(!ECO)ECO=ecoFresh();return ECO.unx||(ECO.unx={hist:[],sess:[],next:10,seen:0,cond:{},pendEm:[],act:[],credit:{},techBan:{},cease:{},n:0})};
+const TYPES={
+ expand:{n:'محکومیت توسعه‌طلبی/اشغال',ev:'attack'},
+ arms:{n:'تحریم تسلیحاتی',kind:'arms',ev:'attack'},
+ fin:{n:'تحریم اقتصادی',kind:'fin',ev:'attack'},
+ oil:{n:'تحریم تجارت نفت',kind:'fuel',ev:'attack'},
+ metal:{n:'تحریم تجارت فلزات',kind:'metal',ev:'attack'},
+ nuctech:{n:'محدودیت فناوری هسته‌ای',kind:'arms',ev:'nuc'},
+ nuctest:{n:'محکومیت آزمایش هسته‌ای',ev:'nuke'},
+ cease:{n:'محکومیت نقض آتش‌بس',ev:'ceasev'},
+ withdraw:{n:'خروج از سرزمین اشغالی',ev:'occ'},
+ aid:{n:'کمک بشردوستانه/اقتصادی',ev:'victim'},
+ mediate:{n:'میانجی‌گری و آتش‌بس',ev:'war'},
+ repar:{n:'غرامت جنگی',ev:'attack'}};
+const PERM=['US','RU','CN','UK','FR'];
+const nm=o=>(TI[o]?TI[o].n:o),fl=o=>(FLAG[o]||'🏳');
+const REASONS={
+ attack:['حملهٔ نظامی به کشور همسایه','تجاوز به تمامیت ارضی'],
+ ground:['اشغال خاک یک کشور عضو','ادامهٔ اشغال پس از هشدار'],
+ nuc:['پیشرفت در تسلیحات هسته‌ای','خطر گسترش تسلیحات کشتار جمعی'],
+ nuke:['آزمایش یا تهدید هسته‌ای'],
+ ceasev:['نقض آتش‌بس اعلام‌شده'],
+ victim:['نیاز بشردوستانه به‌دلیل جنگ','حمایت از قربانیان تجاوز'],
+ war:['جنگ فعال و تلفات غیرنظامی','بی‌ثباتی منطقه‌ای'],
+ occ:['اشغال مستمر سرزمین'],
+ tension:['تهدید علنی علیه همسایه','تشدید تنش منطقه‌ای']};
+const REASON_BY={expand:['attack','ground'],arms:['nuc','attack'],fin:['attack','war'],oil:['attack','war'],metal:['attack'],nuctech:['nuc'],nuctest:['nuke'],cease:['ceasev'],withdraw:['occ','ground'],aid:['victim'],mediate:['war'],repar:['attack']};
+function reasonsFor(t,type){const ks=REASON_BY[type]||[],out=[];ks.forEach(k=>(REASONS[k]||[]).forEach(r=>out.push(r)));
+ if(!out.length)out.push('تشدید تنش منطقه‌ای');return out}
+function council(){const x=X(),own_=ownersNow(),pool=['DE','JP','IN','BR','TR','SA','KR','IT','ES','AU','EG','ZA','MX','NG','PL','ID','AR','CA','IR','PA'].filter(c=>own_.includes(c)&&!PERM.includes(c));
+ const rest=own_.filter(c=>!PERM.includes(c)&&!pool.includes(c));const all=pool.concat(rest);const k=x.n%Math.max(1,all.length);
+ const np=[];for(let i=0;np.length<10&&i<all.length;i++)np.push(all[(k+i)%all.length]);
+ return {perm:PERM.filter(c=>own_.includes(c)),np}}
+const recent=()=>(window.__agg||[]).filter(a=>round-a.r<=30);
+function evidence(t,type){const T=TYPES[type],ev=[];
+ recent().filter(a=>a.a===t).forEach(a=>{
+  const defended=hasThreat(a.d,t)||recent().some(b=>b.a===a.d&&b.d===t&&b.r<=a.r);
+  if(defended)return;
+  if(T.ev==='attack'||T.ev==='war'||T.ev==='nuke'&&a.kind==='air')ev.push((a.kind==='ground'?'اشغال/حملهٔ زمینی علیه ':'حملهٔ نظامی علیه ')+nm(a.d)+' (دور '+a.r+')');
+  else if(T.ev==='occ'&&a.kind==='ground')ev.push('اشغال سرزمین '+nm(a.d)+' (دور '+a.r+')')});
+ if(T.ev==='nuc'&&ECO.aiTech&&ECO.aiTech[t]&&Object.keys(ECO.aiTech[t]).some(r=>/nuk|bomb|nuclear/i.test(r)&&(RS[r]||{}).tech!==undefined||/^n_|nuke/i.test(r)))ev.push('پیشرفت در مسیر تسلیحات هسته‌ای (نه صرفاً غیرنظامی)');
+ if(T.ev==='nuke'&&!ev.length)return [];
+ if(T.ev==='victim'){const v=recent().filter(a=>a.d===t);if(v.length)ev.push('قربانی '+v.length+' حمله در ۲۰ دور اخیر')}
+ if(T.ev==='ceasev'){const c=X().cease;Object.keys(c).forEach(k=>{if(c[k].viol===t)ev.push('نقض آتش‌بس '+k)})}
+ if(['attack','war','withdraw'].includes(T.ev))ownersNow().forEach(o=>{if(o!==t&&hasThreat(t,o))ev.push('تهدید پیشین علیه '+nm(o))});
+ return ev}
+function vote(v,t,type,by,sev){const x=X(),r=relBetween(v,t)||50;
+ if(v===t)return 'no';
+ let s=(55-r)/35+sev*.5+(x.credit[t]<0?-(x.credit[t]||0)/40:0);
+ try{if(hasPact(v,t))s-=1.5}catch(e){}
+ const st=nationPower(t),sv=nationPower(v);if(st>sv*1.5)s-=.4;
+ if(v===by)s+=1;
+ if(PERM.includes(v)&&r>=65)s-=1;
+ if(type==='aid'||type==='mediate')s+=.4;
+ if(typeof CAMP!=='undefined'&&CAMP[v]&&CAMP[v]===CAMP[t])s-=.8;
+ return s>.35?'yes':s<-.35?'no':'abs'}
+function runVote(t,type,by){const c=council(),sev=Math.min(2,(evidence(t,type).length||1)/2),votes={},mem=c.perm.concat(c.np);
+ mem.forEach(v=>votes[v]=vote(v,t,type,by,sev));
+ const yes=mem.filter(v=>votes[v]==='yes').length,vetoBy=c.perm.find(v=>votes[v]==='no'&&v!==t&&relBetween(v,t)>=65||v===t&&PERM.includes(t));
+ const pass=yes>=9&&!vetoBy;return {votes,yes,vetoBy,pass,mem}}
+function respond(t,type){ // پاسخ هدف
+ const r=Math.random;let w=nationPower(t),a=['accept','negotiate','request','reject','evade','allies'];
+ let k;if(w<60)k=r()<.5?'accept':'negotiate';else if(w>160)k=r()<.5?'reject':'evade';else k=r()<.4?'allies':'negotiate';
+ return {accept:'پذیرفت',negotiate:'وارد مذاکره شد',request:'درخواست لغو داد',reject:'رد کرد',evade:'برای دور زدن اقدام کرد',allies:'از متحدان کمک خواست'}[k]+'|'+k}
+function enact(t,type,by,res){const x=X(),T=TYPES[type];let eff='';
+ const rr=respond(t,type).split('|');
+ if(T.kind){ecoApplySanction({target:t,kind:T.kind,by,votes:res.votes});const sn=ECO.sanc[ECO.sanc.length-1];
+  if(rr[1]==='accept'&&sn)sn.until-=6;
+  eff=T.n+' فعال تا دور '+(sn?sn.until:round+20);if(type==='nuctech')x.techBan[t]=round+20;
+  x.act.push({t,type,until:sn?sn.until:round+20,by,sid:sn&&sn.id})}
+ else if(type==='repar'){const v=recent().filter(a=>a.a===t).map(a=>a.d)[0],m=eSt(t);if(v&&m){const amt=Math.floor(Math.max(0,m.money||0)*.15);m.money-=amt;eSt(v).money=(eSt(v).money||0)+amt;eff='غرامت '+amt+' از '+nm(t)+' به '+nm(v)}}
+ else if(type==='aid'){const m=eSt(t),tot_=Math.min(100,ownersNow().length*4);if(m){m.money=(m.money||0)+tot_;eff='کمک '+tot_+' به '+nm(t)}}
+ else if(type==='mediate'){Object.keys(threats).forEach(k=>{if(k.includes(t))delete threats[k]});x.cease[t]=round+10;x.act.push({t,type,until:round+10,by});eff='آتش‌بس ۱۰ دور برای '+nm(t)}
+ else{x.credit[t]=(x.credit[t]||0)-15;eff='محکومیت؛ اعتبار دیپلماتیک '+nm(t)+' −۱۵';if(type==='withdraw'||type==='cease')x.credit[t]-=10}
+ if(['expand','withdraw','cease','nuctest','fin','oil','metal','arms','repar'].includes(type)&&rr[1]==='reject')x.credit[t]=(x.credit[t]||0)-10;
+ return eff+' — واکنش '+nm(t)+': '+rr[0]}
+function propose(t,type,by,why,emerg){const x=X(),T=TYPES[type];
+ if(!evidence(t,type).length&&type!=='mediate')return null;
+ const res=runVote(t,type,by),rec={id:++x.n,round,type,target:t,by,why:why||'',votes:res.votes,yes:res.yes,veto:res.vetoBy||null,pass:res.pass,emerg:!!emerg,eff:''};
+ if(res.pass)rec.eff=enact(t,type,by,res);
+ x.hist.unshift(rec);x.hist=x.hist.slice(0,60);
+ const msg='🏛 شورای امنیت: '+T.n+' علیه '+nm(t)+' — '+(res.vetoBy?'وتو '+nm(res.vetoBy):res.pass?'تصویب ('+res.yes+'/15)':'رد ('+res.yes+'/15)');
+ log(msg);if(typeof addDiploNews==='function')addDiploNews(msg);return rec}
+function aiSession(emerg,only){const x=X(),c=council();x.cond=x.cond||{};
+ x.sess.unshift({round,emerg:!!emerg});x.sess=x.sess.slice(0,30);
+ const by={};(window.__agg||[]).forEach(e=>{if(e.pend>0&&(!only||e.a===only)){(by[e.a]=by[e.a]||{n:0,air:0,gr:0,v:[]});const o=by[e.a];o.n+=e.pend;o.air+=e.air;o.gr+=e.gr;o.v.push(nm(e.d)+' ×'+e.pend+(e.gr?' (زمینی '+e.gr+')':' (هوایی)'))}});
+ const list=Object.keys(by).sort((a,b)=>by[b].n-by[a].n);
+ const msg='🏛 نشست '+(emerg?'اضطراری':'دوره‌ای ۱۰ دوری')+' شورای امنیت (دور '+round+')';log(msg);if(typeof addDiploNews==='function')addDiploNews(msg);
+ if(!list.length){log('🏛 در این بازه حمله‌ای برای بررسی ثبت نشده بود');return}
+ list.slice(0,6).forEach(t=>{const o=by[t];const l='📋 '+nm(t)+' — '+o.n+' حمله: '+o.v.join('، ');log(l);if(typeof addDiploNews==='function')addDiploNews(l)});
+ list.slice(0,4).forEach(t=>{const o=by[t];
+  const defended=!evidence(t,'expand').length;
+  const prosec=c.perm.concat(c.np).filter(v=>v!==t&&v!==human&&ownersNow().includes(v)).sort((a,b)=>{const va=(window.__agg||[]).some(e=>e.a===t&&e.d===a)?-100:0,vb=(window.__agg||[]).some(e=>e.a===t&&e.d===b)?-100:0;return (va+relBetween(a,t))-(vb+relBetween(b,t))})[0];
+  if(!prosec){return}
+  const type=(o.gr>0||o.n>=6||x.cond[t])?'fin':'expand';
+  const rec=defended?null:propose(t,type,prosec,o.n+' حمله علیه '+o.v.join('، '),emerg);
+  if(rec&&rec.pass&&o.gr===0)x.cond[t]=round;
+  (window.__agg||[]).forEach(e=>{if(e.a===t)e.pend=0})});
+ if(human&&by[human])log('⚠️ رفتار شما در دستور کار شورا بود')}
+window.__unxOnAtk=(a,d,kind)=>{try{const x=X();x.cond=x.cond||{};
+ if(kind==='ground'&&x.cond[a]&&round-x.cond[a]<=40&&a!==human){x.pendEm=x.pendEm||[];if(!x.pendEm.includes(a))x.pendEm.push(a)}
+ else if(kind==='ground'&&x.cond[a]&&a===human&&round-x.cond[a]<=40){x.pendEm=x.pendEm||[];if(!x.pendEm.includes(a))x.pendEm.push(a)}}catch(_){}};
+const _dp=window.dpTick;window.dpTick=function(){_dp&&_dp.apply(this,arguments);try{const x=X();
+ x.act=x.act.filter(a=>a.until>=round);Object.keys(x.cease).forEach(k=>{if(x.cease[k]<round)delete x.cease[k]});
+ (x.pendEm||[]).splice(0).filter(()=>false).forEach(t=>{log('🚨 '+nm(t)+' پس از محکومیت به حملهٔ هوایی، حملهٔ زمینی کرد؛ رأی‌گیری فوری');aiSession(true,t)});
+ if(false){x.next=round+10;aiSession(false)}}catch(e){console.error(e)}};
+const _ta=window.techAvail;window.techAvail=function(o,r){try{const b=X().techBan[o];if(b>=round&&(/nuk|bomb|^n_/i.test(r)||(RS[r]&&RS[r].tech==='nuke')))return false}catch(e){}return _ta.apply(this,arguments)};
+const _ca=window.canAttackNation;window.canAttackNation=function(a,d){try{const c=X().cease;if(c[a]>=round||c[d]>=round)return {ok:false,why:'آتش‌بس شورای امنیت'}}catch(e){}return _ca.apply(this,arguments)};
+// ---- UI
+const st=document.createElement('style');st.textContent=`
+#unxM{display:none;position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at top,rgba(20,60,120,.55),rgba(2,8,20,.96));color:#d6e8ff;font:13px Tahoma;direction:rtl;overflow:auto;padding:18px;backdrop-filter:blur(6px);animation:unxF .35s}
+@keyframes unxF{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+#unxM .bx{max-width:980px;margin:auto;background:linear-gradient(160deg,#0d2547,#071429);border:1px solid #3a7bd0;border-radius:18px;padding:20px;box-shadow:0 0 60px rgba(58,123,208,.35),inset 0 0 0 1px rgba(255,211,107,.15)}
+#unxM .hd{display:flex;align-items:center;gap:12px;border-bottom:1px solid #24518f;padding-bottom:12px;margin-bottom:10px}
+#unxM .hd .lg{font-size:34px;filter:drop-shadow(0 0 8px #5aa2ff)}
+#unxM .hd b{font-size:19px;color:#fff;display:block}#unxM .hd small{color:#8ab4e6}
+#unxM .hd .x{margin-right:auto}
+#unxM button{background:linear-gradient(#1b5aa8,#12396b);color:#fff;border:1px solid #5aa2ff;border-radius:9px;padding:7px 13px;margin:3px;cursor:pointer;font:13px Tahoma;transition:.15s}
+#unxM button:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(90,162,255,.45)}
+#unxM .gd{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){#unxM .gd{grid-template-columns:1fr}}
+#unxM .cd{background:rgba(10,30,60,.7);border:1px solid #24518f;border-radius:12px;padding:12px;margin-top:10px}
+#unxM .cd h3{margin:0 0 8px;color:#ffd36b;font-size:14px}
+#unxM .chip{display:inline-block;background:#10294d;border:1px solid #2f6fb5;border-radius:20px;padding:2px 9px;margin:2px;font-size:12px}
+#unxM .chip.p{border-color:#ffd36b;color:#ffe9a8}
+#unxM .row{padding:7px 0;border-bottom:1px dashed #1d3f70}
+#unxM .y{color:#6fe39a}#unxM .n{color:#ff7a7a}
+#unxM .pr{height:6px;background:#10294d;border-radius:4px;overflow:hidden;margin-top:4px}#unxM .pr i{display:block;height:100%;background:linear-gradient(90deg,#3a7bd0,#8ed0ff)}
+#unxM .stp{display:flex;gap:4px;margin-bottom:8px}#unxM .stp i{flex:1;height:5px;border-radius:3px;background:#1d3f70}#unxM .stp i.on{background:#ffd36b}
+#unxM circle{transition:.2s}#unxM svg g:hover circle{filter:drop-shadow(0 0 6px #8ed0ff)}`;document.head.appendChild(st);
+const nx=document.getElementById('nx'),b=document.createElement('button');b.className='btn';b.id='unxB';b.textContent='🏛 شورای امنیت';b.title='شورای امنیت سازمان ملل';b.onclick=()=>open();nx.parentNode.insertBefore(b,nx);
+const M=document.createElement('div');M.id='unxM';document.body.appendChild(M);
+let W={step:0,t:null,type:null,why:''};
+function hall(){const c=council(),mem=c.perm.map(v=>[v,1]).concat(c.np.map(v=>[v,0])),R=135;
+ return '<svg viewBox="0 0 320 185" style="width:100%;max-height:230px"><defs><radialGradient id="ug"><stop offset="0" stop-color="#2a6fc0"/><stop offset="1" stop-color="#0b2a55"/></radialGradient></defs><path d="M20 165A140 140 0 0 1 300 165" fill="none" stroke="#3a7bd0" opacity=".4"/><path d="M55 165A105 105 0 0 1 265 165" fill="none" stroke="#3a7bd0" opacity=".25"/><text x="160" y="150" font-size="34" text-anchor="middle">🌐</text><text x="160" y="172" font-size="9" fill="#8ab4e6" text-anchor="middle">UNSC</text>'+mem.map((m,i)=>{const a=Math.PI*(1-(i+.5)/mem.length),px=160+R*Math.cos(a),py=165-R*Math.sin(a);return '<g><title>'+nm(m[0])+(m[1]?' (وتو)':'')+'</title><circle cx="'+px+'" cy="'+py+'" r="14" fill="'+(m[1]?'url(#ug)':'#10294d')+'" stroke="'+(m[1]?'#ffd36b':'#3a7bd0')+'" stroke-width="'+(m[1]?2:1)+'"/><text x="'+px+'" y="'+(py+5)+'" font-size="15" text-anchor="middle">'+fl(m[0])+'</text></g>'}).join('')+'</svg>'}
+function open(){M.style.display='block';draw()}
+window.unxClose=()=>{M.style.display='none'};
+function draw(){const x=X(),c=council();
+ let h='<div class="bx"><div class="hd"><span class="lg">🏛</span><div><b>شورای امنیت سازمان ملل</b><small>دور '+round+' • نشست عادی بعدی: دور '+x.next+'</small></div><button class="x" onclick="unxClose()">✖ بستن</button></div>'+hall()+
+ '<div style="text-align:center">'+c.perm.map(v=>'<span class="chip p">'+fl(v)+' '+nm(v)+' ★</span>').join('')+'<br>'+c.np.map(v=>'<span class="chip">'+fl(v)+' '+nm(v)+'</span>').join('')+'</div>';
+ h+='<div class="gd"><div class="cd"><h3>⛓ تحریم‌ها و قطعنامه‌های فعال</h3>'+(x.act.length?x.act.map(a=>'<div class="row">'+fl(a.t)+' <b>'+nm(a.t)+'</b> — '+TYPES[a.type].n+'<div class="pr"><i style="width:'+Math.max(5,Math.min(100,(a.until-round)*5))+'%"></i></div><small>'+(a.until-round)+' دور مانده</small></div>').join(''):'<div class="row">موردی فعال نیست</div>')+'</div>';
+ h+='<div class="cd"><h3>🗳 تاریخچهٔ آرا</h3>'+(x.hist.slice(0,6).map(r=>'<div class="row">'+fl(r.target)+' '+TYPES[r.type].n+' علیه <b>'+nm(r.target)+'</b>'+(r.emerg?' ⚡':'')+'<br><b class="'+(r.pass?'y':'n')+'">'+(r.veto?'✋ وتو '+nm(r.veto):r.pass?'✔ تصویب':'✘ رد')+'</b> <small>('+r.yes+'/15) • دور '+r.round+'</small>'+(r.eff?'<br><small>'+r.eff+'</small>':'')+'</div>').join('')||'<div class="row">هنوز رأیی ثبت نشده</div>')+'</div></div>';
+ h+='<div class="cd"><h3>📅 نشست‌ها</h3>'+(x.sess.slice(0,6).map(s=>'<span class="chip">دور '+s.round+(s.emerg?' ⚡ اضطراری':' عادی')+'</span>').join('')||'—')+'</div>';
+ h+='<div style="margin-top:12px;text-align:center"><button onclick="unxW(0)">📝 ارائهٔ قطعنامه</button></div>';
+ if(W.open)h+=wiz();
+ M.innerHTML=h+'</div>'}
+function wiz(){const S=['هدف','دلیل','شواهد','نوع مجازات','اثر مورد انتظار','تأیید'][W.step];let h='<div class="cd" style="border-color:#ffd36b"><div class="stp">'+[0,1,2,3,4,5].map(i=>'<i class="'+(i<=W.step?'on':'')+'"></i>').join('')+'</div><b>گام '+(W.step+1)+'/6: '+S+'</b><br>';
+ if(W.step===0)h+=ownersNow().filter(o=>o!==human).map(o=>'<button onclick="unxS(\'t\',\''+o+'\')">'+fl(o)+' '+nm(o)+'</button>').join('');
+ if(W.step===1)h+=reasonsFor(W.t,'expand').concat(['تهدید علنی علیه همسایه','بی‌ثباتی منطقه‌ای']).filter((v,i,ar)=>ar.indexOf(v)===i).map(r=>'<button onclick="unxS(\'why\',\''+r+'\')">'+r+'</button>').join('');
+ if(W.step===2){W.why=W.why||'';const all=Object.keys(TYPES).map(k=>[k,evidence(W.t,k)]).filter(e=>e[1].length);h+=(all.length?all.map(e=>'<div class="row"><b>'+TYPES[e[0]].n+'</b>: '+e[1].join('؛ ')+'</div>').join(''):'<div class="n">شاهدی ثبت نشده؛ فقط میانجی‌گری ممکن است.</div>')+'<button onclick="unxS()">ادامه</button>'}
+ if(W.step===3)h+='<div class="row">دلیل: '+W.why+'</div>'+Object.keys(TYPES).filter(k=>evidence(W.t,k).length||k==='mediate').map(k=>'<button onclick="unxS(\'type\',\''+k+'\')">'+TYPES[k].n+'</button>').join('');
+ if(W.step===4){const T=TYPES[W.type];h+='<div>'+(T.kind?'کاهش درآمد/تجارت '+nm(W.t)+' مطابق نوع تحریم، ۲۰ دور؛ ممکن است با واکنش هدف کوتاه شود.':W.type==='repar'?'۱۵٪ پول هدف به قربانی می‌رسد.':W.type==='mediate'?'آتش‌بس ۱۰ دور و پاک شدن تهدیدها.':'کاهش اعتبار دیپلماتیک هدف.')+'</div><button onclick="unxS()">ادامه</button>'}
+ if(W.step===5)h+='<div>'+TYPES[W.type].n+' علیه '+nm(W.t)+'</div><button onclick="unxGo()">🗳 ثبت و رأی‌گیری</button>';
+ return h+'</div>'}
+window.unxW=s=>{W={step:0,open:1,t:null,type:null,why:''};draw()};
+window.unxS=(k,v)=>{if(k)W[k]=v;W.step++;draw()};
+window.unxGo=()=>{const r=propose(W.t,W.type,human,W.why,false);W.open=0;if(!r)log('شاهد کافی نیست');if(typeof render==='function')render();draw()};
+window.__unx=X;window.__unxPropose=propose;window.__unxSession=aiSession;
+}catch(e){console.error('unx',e)}})();
+
+// ===== v5: منوی راست · زیرمنوی آفلاین · منوی بازی · راهنمای ۱۰ صفحه‌ای =====
+
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const FA=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+function toast(m){let t=$('v5toast');if(!t){t=document.createElement('div');t.id='v5toast';document.body.appendChild(t)}t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2200)}
+/* ---------- ذخیره دستی (اسلات جدا از ذخیرهٔ خودکار) ---------- */
+const SLOT='twr_manual_slot';
+const rd=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+function info(raw){try{const d=JSON.parse(raw);return{r:d.round,t:new Date(d.ts).toLocaleString('fa-IR')}}catch(e){return null}}
+function slotInfo(){const m=rd(SLOT),a=rd(SAVE_KEY);if(m){const i=info(m);if(i)return{src:'سیو دستی',...i}}if(a){const i=info(a);if(i)return{src:'ذخیرهٔ خودکار',...i}}return null}
+function manualSave(){if(typeof ONL!=='undefined'&&ONL.on){saveGame();return toast('بازی آنلاین همگام‌سازی شد')}
+ if(!human)return toast('هنوز بازی شروع نشده');try{saveGame();const raw=rd(SAVE_KEY);if(!raw)throw 0;localStorage.setItem(SLOT,raw);toast('💾 بازی ذخیره شد · دور '+FA(round))}catch(e){toast('⚠️ ذخیره ناموفق بود')}}
+function promoteSlot(){const m=rd(SLOT);if(m){try{localStorage.setItem(SAVE_KEY,m)}catch(e){}}}
+/* ---------- منوی اصلی ---------- */
+function sub(h){const m=$('mSub');m.style.display='block';m.innerHTML='<div>'+h+'</div>'}
+function closeSub(){$('mSub').style.display='none'}
+function difRow(){const dn={easy:'آسان',normal:'متوسط',hard:'سخت'};return '<div class="v5dif">🤖 سختی AI:'+['easy','normal','hard'].map(d=>'<button class="btn s '+(difficulty===d?'gold':'')+'" data-d="'+d+'">'+dn[d]+'</button>').join('')+'</div>'}
+function bindDif(){document.querySelectorAll('#mSub .v5dif button').forEach(b=>b.onclick=()=>{setDiff(b.dataset.d);document.querySelectorAll('#mSub .v5dif button').forEach(x=>x.classList.toggle('gold',x===b))})}
+function offlineSub(){const si=slotInfo();
+ sub('<div class="v5t">🎮 بازی آفلاین</div><button class="mbtn start" id="oNew">▶ شروع بازی<small>بازی جدید و انتخاب کشور</small></button><button class="mbtn cont" id="oLoad" '+(si?'':'disabled')+'>📂 لود بازی<small>'+(si?si.src+' · دور '+FA(si.r)+' · '+si.t:'ذخیره‌ای وجود ندارد')+'</small></button>'+difRow()+'<div style="text-align:center"><button class="btn s" id="oBack">↩ بازگشت</button></div>');
+ bindDif();$('oBack').onclick=closeSub;
+ $('oNew').onclick=()=>{if(hasSave()&&!confirm('شروع بازی جدید، ذخیرهٔ خودکار قبلی را پاک می‌کند (سیو دستی حفظ می‌شود). ادامه؟'))return;closeSub();window.menuOffline()};
+ $('oLoad').onclick=()=>{if(!slotInfo())return;promoteSlot();closeSub();continueGame()}}
+function settingsSub(){const v=Math.round((MUS.vol||0)*100);
+ sub('<div class="v5t">⚙️ تنظیمات</div>'+difRow()+'<div class="v5dif">🎵 موزیک: <input type="range" id="mVol" min="0" max="100" value="'+v+'" style="width:110px"> <button class="btn s" id="mMute">'+(MUS.mute?'🔇':'🔊')+'</button></div><div style="text-align:center"><button class="btn s" id="sBack">↩ بازگشت</button></div>');
+ bindDif();$('sBack').onclick=closeSub;$('mVol').oninput=e=>MUS.set(e.target.value/100);$('mMute').onclick=e=>{MUS.toggle();e.target.textContent=MUS.mute?'🔇':'🔊'}}
+function thanks(){document.body.innerHTML='<div style="padding:40px;text-align:center;color:#d8e2ec;font:20px Vazirmatn,sans-serif;direction:rtl;background:#080f18;height:100vh"><h2>🎮 ممنون که بازی کردید!</h2><p style="font-size:13px;color:#7d93a8">می‌توانید این تب را ببندید.</p></div>'}
+function exitMain(){if(!confirm('از بازی خارج می‌شوید؟'))return;try{window.close()}catch(e){}setTimeout(thanks,150)}
+function buildMenu(){const mb=$('menuBody');if(!mb)return;
+ ['mOff','mOn','mSet','mExit'].forEach(i=>{const e=$(i);e&&e.remove()});
+ mb.querySelectorAll('.mbtn.cont').forEach(e=>e.remove());
+ const ref=$('mSub'),mk=(id,cls,h,f)=>{const b=document.createElement('button');b.id=id;b.type='button';b.className='mbtn '+cls;b.innerHTML=h;b.onclick=f;mb.insertBefore(b,ref)};
+ mk('mOff','start','🎮 آفلاین',offlineSub);
+ mk('mOn','start','🌐 آنلاین',()=>{closeSub();window.menuOnline()});
+ mk('mGd','cont','📖 راهنما',()=>window.showGuide());
+ mk('mSet','cont','⚙️ تنظیمات',settingsSub);
+ mk('mExit','exit','🚪 خروج',exitMain);
+ const v=$('mVer');if(v)v.textContent='The World at Risk · v5 — منو و راهنمای کامل'}
+/* ---------- منوی توقف داخل بازی (جایگزین دکمهٔ تنظیمات) ---------- */
+const oldRange=$('setBtn').onclick;
+function closePause(){const p=$('pz');if(p)p.style.display='none'}
+function pause(){let p=$('pz');if(!p){p=document.createElement('div');p.id='pz';p.innerHTML='<div class="pb"><h3>☰ منوی بازی</h3><button id="pzS">💾 سیو بازی</button><button id="pzL">📂 لود بازی</button><button id="pzR">🎯 تنظیمات برد موشک و جنگنده</button><button id="pzG">📖 راهنما</button><button class="x" id="pzX">🚪 خروج از بازی</button><button class="c" id="pzC">▶ ادامه بازی</button></div>';document.body.appendChild(p);
+ p.onclick=e=>{if(e.target===p)closePause()};
+ $('pzS').onclick=()=>{manualSave();closePause()};
+ $('pzL').onclick=()=>{closePause();if(typeof ONL!=='undefined'&&ONL.on)return toast('در بازی آنلاین لود ممکن نیست');if(!slotInfo())return toast('ذخیره‌ای پیدا نشد');if(!confirm('بازی فعلی با ذخیرهٔ شما جایگزین شود؟'))return;promoteSlot();if(loadGame()){$('sheet').classList.add('hidden');render();log('📂 بازی لود شد.');render();toast('📂 بازی لود شد')}else toast('⚠️ لود ناموفق بود')};
+ $('pzR').onclick=()=>{closePause();oldRange()};
+ $('pzG').onclick=()=>window.showGuide();
+ $('pzX').onclick=()=>{if(!confirm('از بازی خارج می‌شوید؟ پیشرفت به‌صورت خودکار ذخیره می‌شود.'))return;try{saveGame()}catch(e){}location.reload()};
+ $('pzC').onclick=closePause}
+ p.style.display='flex'}
+$('setBtn').onclick=pause;
+const sb=$('setBtn');if(sb){sb.title='منو';sb.innerHTML='☰ منو'}
+/* ---------- موزیک (فایل‌ها در پوشهٔ music/ کنار بازی) ---------- */
+const MUS={tr:{menu:'music/menu.mp3',game:'music/game.mp3',war:'music/war.mp3'},vol:.5,mute:false,a:null,cur:null,
+ init(){try{this.vol=+(rd('twr_vol')??.5);this.mute=rd('twr_mute')==='1'}catch(e){}},
+ play(k){if(this.cur===k||!this.tr[k])return;this.cur=k;try{if(this.a)this.a.pause();const a=new Audio(this.tr[k]);a.loop=true;a.volume=this.mute?0:this.vol;a.onerror=()=>{};a.play().catch(()=>{this.cur=null});this.a=a}catch(e){}},
+ set(v){this.vol=v;try{localStorage.setItem('twr_vol',v)}catch(e){}if(this.a)this.a.volume=this.mute?0:v},
+ toggle(){this.mute=!this.mute;try{localStorage.setItem('twr_mute',this.mute?'1':'0')}catch(e){}if(this.a)this.a.volume=this.mute?0:this.vol}};
+MUS.init();window.MUS=MUS;
+setInterval(()=>{const m=$('menu');const inMenu=m&&!m.classList.contains('hide')&&m.style.display!=='none';MUS.play(inMenu?'menu':'game')},1500);
+document.addEventListener('click',()=>{MUS.cur=null},{once:true,capture:true});
+/* ---------- تصاویر SVG ---------- */
+const P={
+ g1:'M50 4L55 22L96 33V40L55 38L53 54L50 52L47 54L45 38L4 40V33L45 22Z',
+ g2:'M50 3L56 24L94 46V51L56 42L54 56L50 54L46 56L44 42L6 51V46L44 24Z',
+ g3:'M50 3L58 22L92 44L66 46L60 54L50 50L40 54L34 46L8 44L42 22Z M30 50h6v8h-6z M64 50h6v8h-6z',
+ g4:'M50 3L60 22L96 48L70 48L60 56L50 50L40 56L30 48L4 48L40 22Z',
+ bomb:'M50 6L54 24L98 38V44L54 42L53 56L60 58V60H40V58L47 56L46 42L2 44V38L46 24Z',
+ stealth:'M50 12L98 46L82 51L66 44L58 51L50 46L42 51L34 44L18 51L2 46Z',
+ trans:'M50 3C56 3 57 12 57 20L96 34V40L57 38L56 52L66 56V60H34V56L44 52L43 38L4 40V34L43 20C43 12 44 3 50 3Z',
+ shahed:'M50 6L90 54L50 46L10 54Z',kami:'M50 16L72 48L50 42L28 48Z M46 48h8v7h-8z',
+ scout:'M50 20L54 30L98 34V39L54 39L52 54L50 51L48 54L46 39L2 39V34L46 30Z',
+ ucav:'M50 8L96 46L78 50L62 44L50 50L38 44L22 50L4 46Z M14 46v8h4v-8z M82 46v8h4v-8z',
+ msl:'M8 30L30 26L72 26L92 30L72 34L30 34Z M30 26L22 14L38 26Z M30 34L22 46L38 34Z',
+ nuke:'M50 6A24 24 0 1 1 49.9 6Z M50 24L38 44H62Z M30 56H70V60H30Z',
+ tank:'M12 36H88L82 48H18Z M30 24H64L70 36H26Z M64 28H98V32H64Z M20 50a4 4 0 1 0 .1 0 M40 50a4 4 0 1 0 .1 0 M60 50a4 4 0 1 0 .1 0 M80 50a4 4 0 1 0 .1 0',
+ arty:'M12 38H80L74 50H18Z M30 28H62L68 38H26Z M52 26L92 8L95 13L58 34Z',
+ ship:'M6 38H94L84 50H18Z M30 28H58V38H30Z M38 18H48V28H38Z M62 32H78V38H62Z',
+ sub:'M6 36C6 28 20 26 40 26H70C90 26 96 32 96 36C96 40 90 46 70 46H40C20 46 6 44 6 36Z M42 14H54V26H42Z M52 16H62V20H52Z',
+ carr:'M2 36H98L90 48H12Z M8 30H92V36H8Z M70 20H78V30H70Z',
+ shield:'M50 4L88 16V34C88 48 72 58 50 60C28 58 12 48 12 34V16Z M50 16V48 M30 28H70',
+ bld:'M10 54H90V30L70 40V24L50 36V16H34V54Z',
+ port:'M10 50H90L80 56H20Z M46 8H54V44H46Z M30 20H70V26H30Z'
+};
+function S(k,sz){const d=P[k]||P.bld;return '<svg class="i" viewBox="0 0 100 62" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round">'+(k==='shield'?'<path d="'+d.split(' M50 16')[0]+'" fill-opacity=".25"/><path d="M50 16V48M30 28H70" fill="none" stroke-width="3"/>':'<path d="'+d+'" fill-rule="evenodd"/>')+'</svg>'}
+const nd=(t,g)=>'<span class="nd'+(g?' g':'')+'">'+t+'</span>',ar='<span class="ar">◀</span>';
+const flow=(...a)=>'<div class="fl">'+a.map((x,i)=>(i?ar:'')+nd(x)).join('')+'</div>';
+const step=(n,h)=>'<div class="st"><i>'+FA(n)+'</i><div>'+h+'</div></div>';
+const tip=h=>'<div class="tip">💡 '+h+'</div>',warn=h=>'<div class="warn">⚠️ '+h+'</div>';
+function tbl(hd,rows){return '<table><tr>'+hd.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map((c,i)=>'<td'+(i===0?' class="ic"':'')+'>'+c+'</td>').join('')+'</tr>').join('')+'</table>'}
+function uiMock(){return '<svg viewBox="0 0 400 210" style="width:100%;max-width:560px;display:block;margin:8px auto;background:#07121d;border:1px solid #2a3d52;border-radius:8px" font-family="Vazirmatn,sans-serif" font-size="10"><rect x="8" y="8" width="384" height="26" rx="4" fill="#12202f" stroke="#c9a961"/><text x="380" y="25" fill="#d5bd83" text-anchor="end" font-weight="700">THE WORLD AT RISK</text><rect x="250" y="13" width="50" height="16" rx="3" fill="#2a4a3a"/><text x="275" y="25" fill="#9fe0b0" text-anchor="middle">💰 ⛽ 🔩</text><rect x="20" y="13" width="64" height="16" rx="3" fill="#c9a961"/><text x="52" y="25" fill="#1a1004" text-anchor="middle" font-weight="700">⏭ پایان نوبت</text><rect x="92" y="13" width="44" height="16" rx="3" fill="#243a52"/><text x="114" y="25" fill="#d8e2ec" text-anchor="middle">☰ منو</text><rect x="8" y="42" width="120" height="160" rx="4" fill="#0f1d2b" stroke="#3b5063"/><rect x="82" y="46" width="42" height="152" rx="3" fill="#08111b"/><g fill="#243a52"><rect x="86" y="50" width="34" height="18" rx="3"/><rect x="86" y="72" width="34" height="18" rx="3"/><rect x="86" y="94" width="34" height="18" rx="3"/><rect x="86" y="116" width="34" height="18" rx="3"/><rect x="86" y="138" width="34" height="18" rx="3"/></g><text x="103" y="62" fill="#e0bc72" text-anchor="middle">منطقه</text><text x="103" y="84" fill="#9fb3c4" text-anchor="middle">ناوگان</text><text x="103" y="106" fill="#9fb3c4" text-anchor="middle">ساخت</text><text x="103" y="128" fill="#9fb3c4" text-anchor="middle">اقتصاد</text><text x="103" y="150" fill="#9fb3c4" text-anchor="middle">دیپلماسی…</text><text x="40" y="70" fill="#7d93a8">پنل فرماندهی</text><path d="M170 80C190 55 240 60 270 78C300 70 340 90 350 120C340 150 300 160 270 150C240 175 190 160 175 130C160 110 160 95 170 80Z" fill="#1a3a4a" stroke="#3a9fc7"/><circle cx="230" cy="110" r="9" fill="#c14a3a" stroke="#fff"/><text x="244" y="108" fill="#fff">منطقهٔ شما</text><text x="360" y="60" fill="#e0bc72" font-weight="700">①</text><text x="136" y="22" fill="#e0bc72" font-weight="700">③</text><text x="258" y="96" fill="#e0bc72" font-weight="700">②</text><text x="130" y="60" fill="#e0bc72" font-weight="700">④</text></svg>'}
+const NM={US:'آمریکا',RU:'روسیه',CN:'چین'};
+function cap(t){return '<div class="cap">'+t+'</div>'}
+/* ---------- صفحات راهنما ---------- */
+const PG=[
+()=>'<h2>۱ · شروع سریع</h2><p class="lead">هدف: با نیرو، اقتصاد و دیپلماسی کشورتان را قدرتمند کنید و نقشه را بگیرید، بی‌آنکه جهان علیه شما متحد شود.</p>'+uiMock()+cap('① نقشه · ② منطقهٔ شما · ③ دکمه‌های بالا · ④ تب‌های پنل فرماندهی')+
+ step(1,'از منوی اصلی <b>آفلاین ← شروع بازی</b> را بزنید و یک کشور انتخاب کنید (زیر هر کشور تعداد زمینی 🪖، موشک 🚀، جنگنده ✈️ و پهپاد 🛩 دیده می‌شود). سختی هوش مصنوعی را هم همان‌جا تعیین کنید.')+
+ step(2,'روی منطقهٔ خودتان روی نقشه بزنید؛ پنل فرماندهی باز می‌شود و تب «منطقه» اطلاعات آن را نشان می‌دهد.')+
+ step(3,'در تب‌ها نیرو بسازید، تحقیق کنید، اقتصاد را ببینید و با کشورها رابطه بسازید (فصل‌های بعد).')+
+ step(4,'وقتی کارتان تمام شد <b>⏭ پایان نوبت</b> را بزنید. هر دور تقریباً یک ماه است؛ ساخت و تحقیق چند دور طول می‌کشد.')+
+ tip('ده دور نخست <b>صلح جهانی</b> است و همه با هم دوست‌اند. از این فرصت برای ساخت فرودگاه، کارخانه، تحقیق و پر کردن انبار استفاده کنید.')+
+ tip('دکمهٔ <b>☰ منو</b> بالای صفحه: سیو، لود، تنظیمات برد، راهنما و خروج.'),
+()=>'<h2>۲ · رابط بازی و تب‌ها</h2><p class="lead">پنل فرماندهی هفت تب دارد؛ برای هر کار یک تب.</p>'+tbl(['','تب','کاربرد'],[
+ ['▦','منطقه','اطلاعات منطقهٔ انتخاب‌شده: مالک، نیرو، وضعیت سیاسی'],
+ ['✈','ناوگان','آشیانه و زرادخانه: جنگنده، بمب‌افکن، ترابری، موشک، پهپاد، ناوگان دریایی — اینجا شلیک و حمله می‌کنید'],
+ ['🏭','ساخت نیرو','ساخت تأسیسات، درخت تحقیق و خط تولید (سفارش واحد)'],
+ ['💰','اقتصاد','موجودی پول/سوخت/فلز، درآمد و هزینه، پادگان و ساختمان‌ها'],
+ ['🚢','تجارت','بازار جهانی، پیشنهاد و قرارداد، تحریم‌ها'],
+ ['⚑','دیپلماسی','پیمان‌ها، هدیه، درخواست، صلح، تهدید'],
+ ['🏛️','سازمان ملل','قطعنامه‌ها، متخاصم‌ها و رأی‌گیری']])+
+ '<h3>دکمه‌های بالا</h3><p>▤ <b>گزارش</b>: رویدادهای هر دور · ☰ <b>منو</b> · ⏭ <b>پایان نوبت</b>.</p><h3>روی نقشه</h3><p>روی هر کشور بزنید تا مالک، پاپت و اتحادش را ببینید. در رایانه با نگه‌داشتن موشواره روی منطقه، خلاصهٔ نیروها نمایش داده می‌شود. روی موبایل نوار پایین (نقشه، کشور، نیروها، ساخت، تحقیق، بیشتر) میانبر تب‌هاست.</p>'+tip('پنل را با دکمهٔ لبهٔ آن جمع یا باز کنید تا نقشه را کامل ببینید.'),
+()=>'<h2>۳ · اقتصاد</h2><p class="lead">همهٔ کشورها (شما و هوش مصنوعی) با یک قانون اقتصادی کار می‌کنند.</p>'+tbl(['','منبع','کاربرد'],[['💰','پول','درآمد پایه، مالیات، صنعت و تجارت؛ هزینهٔ نگهداری ارتش، تجهیزات و ساختمان‌ها از آن کم می‌شود'],['⛽','سوخت','انرژی ماشین جنگی؛ اگر تمام شود بهره‌وری پایین می‌آید'],['🔩','فلز','ماده اصلی ساخت تجهیزات و ساختمان‌ها']])+
+ '<h3>نکته‌های مهم</h3><ul><li>تب «اقتصاد» جدول موجودی، ظرفیت انبار، تولید، مصرف و خالص هر دور را نشان می‌دهد.</li><li><b>کسری بودجه</b>: اگر پول منفی شود بدهی بهره می‌دهد؛ ارتش بزرگ‌تر یعنی نگهداری پرهزینه‌تر.</li><li><b>کمبود سوخت</b>: بهره‌وری کم می‌شود؛ نیروگاه یا واردات سوخت کمک می‌کند.</li><li><b>پادگان</b> (تا ۵ سطح) ظرفیت نیروی زمینی را +۱۰/۲۵/۴۵/۷۰/۱۰۰٪ و نیروی تازهٔ هر دور را بیشتر می‌کند؛ هر سطح نیاز به تحقیق دارد.</li><li>اثر هر ساختمان اقتصادی فقط روی همان منطقه است و سقف سطح دارد.</li><li>جنگ طولانی درآمد را کم می‌کند و تحریم هم درآمد و تجارت را پایین می‌آورد.</li></ul>'+tip('هزینهٔ دقیق هر ساخت و تحقیق همیشه روی خود کارت نوشته شده؛ قبل از زدن دکمه به آن نگاه کنید.'),
+()=>{const R=RS;return '<h2>۴ · ساخت ناوگان قدم‌به‌قدم</h2><p class="lead">برای ساخت هر هواپیما یا پهپاد، این زنجیره را به‌ترتیب بروید.</p>'+
+ step(1,'روی <b>منطقهٔ خودتان</b> بزنید (ساخت همان‌جا انجام می‌شود).')+
+ step(2,'تب <b>«ساخت نیرو»</b> ← تحقیق/زیرساخت ← <b>'+R.airport.n+'</b>. '+R.airport.d+'.')+
+ step(3,'همان‌جا تحقیق مورد نیاز را بزنید (مثلاً جنگنده نسل ۳، برنامهٔ پهپاد، بمب‌افکن). هر تحقیق چند دور طول می‌کشد.')+
+ step(4,'در «خط تولید» نوع واحد را سفارش دهید؛ بعد از چند دور در تب <b>ناوگان</b> ظاهر می‌شود.')+
+ step(5,'در تب ناوگان واحد را انتخاب و هدف را مشخص کنید؛ برد از مرز کشور محاسبه می‌شود.')+
+ '<h3>نمودار پیش‌نیازها</h3>'+
+ flow(R.airport.n,R.airGen3.n,R.airGen4.n)+flow(R.airport.n,R.droneLine.n,R.stealth.n)+flow(R.airport.n,R.bomberBasic.n,R.bomberSupersonic.n,R.bomberStealth.n,R.bomberNext.n)+flow(R.airport.n,R.airTransport.n)+
+ flow(R.missBase.n,R.hyper.n,R.longRange.n)+flow(R.missBase.n,R.nukeCenter.n,'هر ۴ ساختمان',R.nuke.n)+flow(R.shipbuilding.n,R.navWar.n+' / '+R.navSub.n+' / '+R.navCarrier.n)+
+ tip('جنگنده نسل ۱ و ۲ تحقیق ندارند؛ فقط کارخانهٔ جنگنده (که با فرودگاه ساخته می‌شود) لازم است.')+warn('کارخانهٔ کشتی‌سازی فقط در مناطق ساحلی ساخته می‌شود.')},
+()=>{const A=AIRCRAFT_TYPES,ex=['F-4 / MiG-21','F-16 / MiG-29','F-35 / Su-35','F-22 / Su-57'],sk=['g1','g2','g3','g4'],tk={g3:'تحقیق نسل ۳',g4:'تحقیق نسل ۴'};
+ return '<h2>۵ · جنگنده‌ها و بمب‌افکن‌ها</h2><p class="lead">قدرت هر هواگرد با «تاس» سنجیده می‌شود؛ تاس بیشتر یعنی ضربهٔ قوی‌تر.</p><h3>جنگنده‌ها</h3>'+
+ tbl(['','نسل','برد (km)','تاس','نمونه'],sk.map((k,i)=>[S(k),A[k].n+(tk[k]?'<br><small>'+tk[k]+'</small>':''),FA(A[k].range),FA(A[k].dice),ex[i]]))+
+ '<h3>بمب‌افکن‌های راهبردی</h3>'+tbl(['','مدل','برد (km)','تاس','تحقیق'],BK.map(k=>{const B=BOMBER_TYPES[k],t=['b52','h6k'].includes(k)?RS.bomberBasic.n:['b1','tu160'].includes(k)?RS.bomberSupersonic.n:k==='b2'?RS.bomberStealth.n:RS.bomberNext.n;return[S(k==='b2'||k==='b21'?'stealth':'bomb'),B.n+'<br><small>'+B.label+'</small>',FA(B.range),FA(B.dice),t]}))+
+ '<h3>ترابری هوایی</h3>'+tbl(['','مدل','برد','ظرفیت'],[[S('trans'),TRANSPORT_PLANE.n,FA(TRANSPORT_PLANE.range),FA(TRANSPORT_PLANE.capacity)+' نیرو']])+
+ tip('ناو هواپیمابر برد جنگنده‌های مستقر در آن منطقه را ۳۰۰۰ کیلومتر بیشتر می‌کند. نام دقیق جنگنده‌ها برای هر کشور فرق دارد (مثلاً آمریکا: F-4 ← F-16 ← F-35 ← F-22).')+tip('هر بمب‌افکن گران و دیرساز است ولی برد و قدرتش از همه بیشتر است.')},
+()=>{const D=DRONE,ds={shahed:'ارزان، یک‌بارمصرف؛ برای فرسایش دفاع دشمن',kamikaze:'کوتاه‌برد، یک‌بارمصرف',scout:'ضربه ندارد؛ برای شناسایی و دید روی دشمن، قابل استفادهٔ مجدد',ucav:'پهپاد رزمی قابل استفادهٔ مجدد'};
+ return '<h2>۶ · پهپادها</h2><p class="lead">برای ساخت پهپاد به فرودگاه نظامی و «برنامهٔ پهپاد» نیاز دارید.</p>'+
+ tbl(['','نوع','برد (km)','ضربه','مصرف','کاربرد'],DK.map(k=>[S(k==='shahed'?'shahed':k==='kamikaze'?'kami':k==='scout'?'scout':'ucav'),D[k].n,FA(D[k].range),D[k].dmg!=null?FA(D[k].dmg):FA(D[k].dice)+' تاس',D[k].reuse?'بازگشت‌پذیر':'یک‌بار',ds[k]]))+
+ step(1,'فرودگاه نظامی ← تحقیق «'+RS.droneLine.n+'».')+step(2,'در خط تولید پهپاد سفارش دهید.')+step(3,'تب ناوگان ← زیرتب پهپاد ← نوع را انتخاب و «پرتاب» را بزنید، سپس منطقهٔ هدف را انتخاب کنید.')+
+ tip('تحقیق «'+RS.stealth.n+'» پهپاد رزمی را مقاوم‌تر می‌کند.')+tip('پهپادها در برابر پدافند سطح ۱ و ۲ ضعیف‌اند؛ آنها را با موشک و جنگنده ترکیب کنید (فصل ۹).')},
+()=>{const M=MSL,nm={c:'کروز معمولی'};return '<h2>۷ · موشک‌ها و بمب اتم</h2><p class="lead">۱۰ نوع موشک؛ پیش‌نیاز: کارخانهٔ موشک. موشک‌های انحصاری فقط با لایسنس در دسترس دیگران است.</p>'+
+ tbl(['','موشک','برد (km)','ضربه','ویژگی'],MK.map(k=>[S(M[k].nuke?'nuke':'msl'),M[k].n,FA(M[k].range),FA(M[k].dmg),(M[k].nuke?'☢️ هسته‌ای ':'')+(M[k].owner?'🔒 انحصاری '+(TI[M[k].owner]?TI[M[k].owner].n:M[k].owner):'')]))+
+ step(1,'<b>'+RS.missBase.n+'</b> بسازید ← موشک کروز و تاکتیکی باز می‌شود.')+step(2,'تحقیق <b>'+RS.hyper.n+'</b> ← بعد <b>'+RS.longRange.n+'</b>.')+step(3,'مسیر اتمی: <b>'+RS.nukeCenter.n+'</b> + هر ۴ ساختمان ← تحقیق <b>'+RS.nuke.n+'</b> (۸ دور).')+
+ step(4,'تب ناوگان ← «سایت موشکی» ← نوع موشک را انتخاب ← هدف را بزنید. می‌توانید چند موشک را با هم در یک رگبار بفرستید.')+
+ warn('استفادهٔ اتمی واکنش شدید جهان را به‌دنبال دارد. «'+RS.antinuke.n+'» جلوی یک بمب اتم را می‌گیرد.')+tip('موشک ضدکشتی برد کمی دارد ولی برای ناوها بسیار کشنده است.')},
+()=>'<h2>۸ · نیروی زمینی و دریایی</h2><p class="lead">زمین، تانک، دیویژن و ناوگان.</p><h3>زمین</h3><ul><li>هر منطقه نیروی زمینی (🪖) دارد؛ تقسیم نیرو از ۵۰ تا ۵۰۰. در نبرد زمینی به‌ازای هر ۵۰ نیرو یک تاس.</li><li>برای تصرف، نیرو را وارد منطقهٔ دشمن کنید.</li></ul><h3>تانک و توپخانه</h3>'+
+ tbl(['','نوع','تاس','زمان ساخت (دور)'],TK.map(k=>[S(k==='arty'?'arty':'tank'),TANK_TYPES[k].n,FA(TANK_TYPES[k].dice),FA(TANK_TYPES[k].t)]))+tip('تانک‌ها تنها در منطقه می‌مانند تا آنها را در <b>دیویژن</b> قرار دهید؛ فقط دیویژن جابه‌جا می‌شود.')+
+ '<h3>ناوگان دریایی</h3>'+tbl(['','واحد','توضیح'],[[S('ship'),RS.navWar.n,RS.navWar.d],[S('sub'),RS.navSub.n,RS.navSub.d],[S('carr'),RS.navCarrier.n,RS.navCarrier.d],[S('port'),'کشتی ترابری','ظرفیت ۱۰۰ نیروی زمینی برای هر کشتی']])+
+ '<p>تحقیق «برد ناوی» و «بال هوایی» برد آتش و ظرفیت ناو را بالا می‌برد. قدرت‌های دریایی (آمریکا، انگلیس، ژاپن، استرالیا…) تهاجم آبی‌خاکی دورتری دارند.</p>'+warn('ساخت ناو و کشتی فقط در مناطق ساحلی ممکن است.'),
+()=>'<h2>۹ · پدافند و اصول نبرد</h2><p class="lead">هر حمله با پدافند هدف سنجیده می‌شود.</p>'+tbl(['','سطح','جلوی چه چیزی را می‌گیرد'],['ad1','ad2','ad3','ad4'].map((k,i)=>[S('shield'),RS[k].n,RS[k].d]))+
+ '<h3>قوانین کلی</h3><ul><li>برد موشک، جنگنده و پهپاد از <b>مرز</b> محاسبه می‌شود و مجوز نمی‌خواهد.</li><li>ده دور اول صلح است؛ بعد از آن حمله ممکن است و هدف می‌تواند تلافی کند.</li><li>فشار موشکی مداوم می‌تواند کشوری را وادار به تسلیم مشروط و تبدیل شدن به <b>پاپت</b> کند.</li><li>پاپت‌ها در حمله و دفاع موظف به پشتیبانی از ارباب‌اند.</li><li>اتحاد تهاجمی فقط وقتی بسته می‌شود که نفع مشترک باشد.</li></ul>'+
+ '<h3>ترکیب پیشنهادی حمله</h3>'+flow('پهپاد (فرسایش پدافند)','موشک (ضربه)','جنگنده/بمب‌افکن','نیروی زمینی (تصرف)')+tip('قبل از حمله، پدافند سطح خودتان را بالا ببرید؛ دشمن هم همین ابزارها را دارد.'),
+()=>'<h2>۱۰ · دیپلماسی، تجارت و نکات حرفه‌ای</h2><p class="lead">بازی فقط جنگ نیست.</p><h3>دیپلماسی</h3><ul><li>روی کشور خارجی بزنید: پیمان عدم تخاصم (۱۰ دور)، پیمان دفاعی، پیمان اقتصادی، هدیه، وام، درخواست کمک و صلح (۱۰ دور). دوستی بالاتر = پیشنهاد بهتر.</li><li><b>تهدید</b> سه سطح: کلامی ← نظامی ← علنی جنگ؛ هر سطح ۵ دور. در سطح ۳ حمله مجاز است. باج‌دادن یا باج‌گرفتن ممکن است.</li><li><b>لایسنس</b> تجهیزات انحصاری به دوستی بالا نیاز دارد.</li></ul><h3>تجارت و تحریم</h3><ul><li>تب تجارت: بازار جهانی عرضه و تقاضا، پیشنهاد و قرارداد، تحریم‌ها.</li><li>تحریم‌ها در شورای امنیت رأی‌گیری می‌شوند و درآمد و تجارت هدف را کم می‌کنند.</li></ul><h3>سازمان ملل و روزنامه</h3><ul><li><b>نشست سازمان ملل (هر ۱۰ دور):</b> فهرست متخاصمان و کشورهای هدف‌گرفته‌شده نمایش داده می‌شود و برای هر متخاصم یک رأی می‌دهید: 🪖 حملهٔ زمینی، ✈️ حملهٔ هوایی، 🧱 تحریم کامل فلج‌کننده یا ✋ مخالف. با اکثریت آرا اثر اعمال می‌شود (زمینی/هوایی = مجوز ۵ دور جنگ + تحریم؛ تحریم = ۲۰ دور) و رأی هر کشور نمایش داده می‌شود. متخاصم از کشورهایی که علیه او رأی داده‌اند ناراضی می‌شود و دوستی کم می‌شود.</li><li>روزنامه هر دور منتشر می‌شود؛ تب خبرنگاران شامل شایعات است و همیشه دقیق نیست.</li></ul><h3>چک‌لیست برنده شدن</h3>'+
+ step(1,'در ۱۰ دور صلح: فرودگاه، کارخانهٔ موشک، پادگان و تحقیق‌های کلیدی.')+step(2,'اقتصاد را مثبت نگه دارید (سوخت و فلز کافی).')+step(3,'با همسایه‌ها پیمان ببندید و دوستی را بالا ببرید.')+step(4,'پدافند را قبل از جنگ ارتقا دهید.')+step(5,'با هم‌زمانی پهپاد ← موشک ← جنگنده ← زمین حمله کنید و پیش از ترک بازی «سیو» کنید.')+tip('بازی خودکار ذخیره می‌شود، ولی «سیو دستی» یک اسلات جدا نگه می‌دارد و با خودکار بازنویسی نمی‌شود.')
+];
+const TT=['شروع','رابط','اقتصاد','ساخت','هوایی','پهپاد','موشک','زمین/دریا','پدافند','دیپلماسی'];
+let cur=0;
+function drawGuide(){let g=$('gd');if(!g){g=document.createElement('div');g.id='gd';document.body.appendChild(g)}
+ let body;try{body=PG[cur]()}catch(e){body='<p>خطا در نمایش صفحه: '+e.message+'</p>'}
+ g.innerHTML='<div class="gh"><b>📖 راهنمای کامل · صفحهٔ '+FA(cur+1)+' از ۱۰</b><button class="gx" id="gC">✕ بستن</button></div><div class="gn">'+TT.map((t,i)=>'<button data-i="'+i+'" class="'+(i===cur?'on':'')+'">'+FA(i+1)+' '+t+'</button>').join('')+'</div><div class="gb" id="gB">'+body+'</div><div class="gf"><button id="gP" '+(cur?'':'disabled')+'>▶ قبلی</button><button class="p" id="gN" '+(cur<9?'':'disabled')+'>بعدی ◀</button></div>';
+ $('gC').onclick=()=>{g.remove();document.removeEventListener('keydown',key)};$('gP').onclick=()=>go(cur-1);$('gN').onclick=()=>go(cur+1);g.querySelectorAll('.gn button').forEach(b=>b.onclick=()=>go(+b.dataset.i));
+ const on=g.querySelector('.gn .on');on&&on.scrollIntoView({inline:'center',block:'nearest'})}
+function go(i){if(i<0||i>9)return;cur=i;drawGuide();$('gB').scrollTop=0}
+function key(e){if(e.key==='ArrowLeft')go(cur+1);else if(e.key==='ArrowRight')go(cur-1);else if(e.key==='Escape'){const g=$('gd');g&&g.remove();document.removeEventListener('keydown',key)}}
+window.showGuide=function(){cur=0;drawGuide();document.addEventListener('keydown',key)};
+try{showGuide=window.showGuide}catch(e){}
+/* ---------- نشست دسته‌ایِ سازمان ملل (هر ۱۰ دور؛ جایگزین رأی‌گیری بعد از هر حمله) ---------- */
+(function(){const st=document.createElement('style');st.textContent='#unS .ub{width:min(560px,100%);max-height:94vh;overflow:auto;background:linear-gradient(180deg,#14263a,#0a1522);border:2px solid #c9a961;border-radius:14px;padding:14px;color:#e8eef5;font-family:Vazirmatn,Tahoma,sans-serif}#unS h3{margin:0 0 4px;color:#f2d98b;text-align:center;font-size:17px}#unS .us{font-size:11.5px;color:#9fb3c6;text-align:center;margin-bottom:8px;line-height:1.8}#unS .uc{background:#0d1a28;border:1px solid #2f4760;border-right:3px solid #c14a3a;border-radius:8px;padding:8px 9px;margin:7px 0}#unS .uh{font-weight:800;font-size:14px;color:#ff9a88}#unS .uch{display:inline-block;background:#13263a;border:1px solid #35516b;border-radius:12px;padding:1px 8px;margin:2px;font-size:11.5px;color:#d8e2ec}#unS .uv{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px}#unS .uv button{padding:8px 4px;border-radius:7px;border:1px solid #40566a;background:#1a2c3e;color:#d8e2ec;font:700 12px Vazirmatn,sans-serif;cursor:pointer}#unS .uv button.on{color:#fff;border-width:2px}#unS .uf{display:flex;gap:6px;margin-top:10px}#unS .uf button{flex:1;padding:10px;border-radius:8px;border:1px solid #3a5570;background:#1a2c3e;color:#d8e2ec;font:800 13px Vazirmatn,sans-serif;cursor:pointer}#unS .uf button.p{background:linear-gradient(180deg,#e0bc72,#c9a961);color:#1a1004}#unS .uf button:disabled{opacity:.35}#unS .uo{font-weight:800;font-size:13px;margin:5px 0 2px}#unS .ug{font-size:11.5px;margin:3px 0;line-height:1.9}#unS .un{font-size:11.5px;color:#ffb3a5;margin-top:4px}';document.head.appendChild(st)})();
+const UL={ground:'🪖 حملهٔ زمینی',air:'✈️ حملهٔ هوایی',sanction:'🧱 تحریم کامل فلج‌کننده',no:'✋ مخالف'},UC={ground:'#c14a3a',air:'#d98b3a',sanction:'#c9a961',no:'#3a9fc7'},UO=['ground','air','sanction','no'];
+const nmz=o=>TI[o]?TI[o].n:o,flg=o=>FLAG[o]||'🏳';
+function unCollect(){const by={};
+ (window.__agg||[]).forEach(e=>{const wa=e.air-(e.sa||0),wg=e.gr-(e.sg||0);
+  if(wa+wg<=0||isUNHostile(e.a)||peace(e.a,e.d)||(UN.warAuth[e.d]&&UN.warAuth[e.d].until>=round))return;
+  const o=by[e.a]=by[e.a]||{a:e.a,t:[],n:0};o.t.push({d:e.d,air:wa,gr:wg});o.n+=wa+wg});
+ return Object.values(by).sort((p,q)=>q.n-p.n).slice(0,8)}
+function aiVote(v,a,row){if(v===a)return null;
+ const ds=row.t.map(x=>x.d),isT=ds.includes(v);
+ const rD=ds.reduce((s,d)=>s+relBetween(v,d),0)/ds.length,rA=relBetween(v,a);
+ let sc=(rD-rA)/60+Math.min(.4,row.n/15)+(hasThreat(a,v)?.4:0)+(isT?1.2:0)+(Math.random()-.5)*.5;
+ if(CAMP[v]&&CAMP[v]===CAMP[a])sc-=.6;
+ if(ds.some(d=>CAMP[v]&&CAMP[v]===CAMP[d]))sc+=.4;
+ if(['US','CN','RU'].includes(v)&&['US','CN','RU'].includes(a))sc-=.6;
+ try{if(hasPact(v,a))sc-=.8}catch(e){}
+ if(sc<0)return 'no';
+ const war=(pressure[v]||0)<25&&nationPower(v)>60;
+ return sc>.75&&war?'ground':sc>.55&&nationPower(v)>40?'air':'sanction'}
+function unDecide(row,pick){const a=row.a,owners=ownersNow().filter(v=>v!==a),votes={},w={ground:0,air:0,sanction:0,no:0};
+ owners.forEach(v=>{votes[v]=(v===human)?(pick[a]||'no'):aiVote(v,a,row)});
+ owners.forEach(v=>w[votes[v]]+=unVoteWeight(v));
+ const yes=w.ground+w.air+w.sanction,pass=yes>w.no;let out,top=null;
+ if(!pass)out='❌ قطعنامه رد شد؛ هیچ اتفاقی نمی‌افتد.';
+ else{top=['ground','air','sanction'].sort((p,q)=>w[q]-w[p])[0];
+  if(top!=='sanction')UN.warAuth[a]={until:round+5,by:'UN',kind:top};
+  out='✅ '+(top==='ground'?nmz(a)+' متخاصم اعلام شد: حملهٔ زمینی هماهنگ ۵ دور مجاز است + تحریم کامل':top==='air'?nmz(a)+' متخاصم اعلام شد: حملهٔ هوایی هماهنگ ۵ دور مجاز است + تحریم کامل':'تحریم کامل فلج‌کنندهٔ '+nmz(a)+' تصویب شد (۲۰ دور)');
+  try{const before=ECO.sanc.length;
+   ecoApplySanction({target:a,kind:'full',by:'UN',votes:Object.fromEntries(ownersNow().map(v=>[v,votes[v]&&votes[v]!=='no'?'yes':'no']))});
+   ECO.sanc.slice(before).forEach(s=>{s.until=round+20;s.fragile=false})}catch(e){console.error(e)}}
+ /* کدورت: متخاصم از رأی‌دهندگان علیه خودش ناراضی می‌شود */
+ const cost={ground:12,air:9,sanction:6},angry=[];
+ owners.forEach(v=>{const k=votes[v];if(k==='no'){if(v===human&&a!==human)chg(a,3);return}
+  angry.push(v);const c=cost[k];
+  if(a===human)chg(v,-c);else if(v===human)chg(a,-c);else r2o[a+v]=Math.max(-100,(r2o[a+v]||0)-c)});
+ try{addDiploNews('🏛️ رأی سازمان ملل علیه '+nmz(a)+': '+out)}catch(e){}log('🏛️ '+out);
+ return{row,votes,w,out,angry}}
+function unSession(){if(!human||over)return;
+ const rows=unCollect();(window.__agg||[]).forEach(e=>{e.sa=e.air;e.sg=e.gr;e.pend=0});
+ if(!rows.length){log('🏛️ نشست سازمان ملل (دور '+round+'): تجاوزی در ۱۰ دور اخیر ثبت نشد');return}
+ const pick={},b=document.createElement('div');b.id='unS';b.style.cssText='position:fixed;inset:0;z-index:300;background:#000d;display:flex;align-items:center;justify-content:center;padding:10px;direction:rtl';document.body.appendChild(b);
+ const chips=r=>r.t.map(x=>'<span class="uch">'+flg(x.d)+' '+nmz(x.d)+' ×'+FA(x.air+x.gr)+(x.gr?' 🪖':'')+(x.air?' ✈️':'')+'</span>').join('');
+ const need=rows.filter(r=>r.a!==human);
+ b.innerHTML='<div class="ub"><h3>🏛️ نشست سازمان ملل · دور '+FA(round)+'</h3><div class="us">فهرست متخاصمان ۱۰ دور اخیر و کشورهایی که هدف گرفته‌اند. برای هر متخاصم یک رأی بدهید؛ رأی شما علنی است و متخاصم از کشورهای موافقِ مجازات ناراضی می‌شود.</div>'+
+ rows.map(r=>'<div class="uc"><div class="uh">'+flg(r.a)+' '+nmz(r.a)+' <span style="font-weight:500;font-size:11px;color:#9fb3c6">— '+FA(r.n)+' حمله به '+FA(r.t.length)+' کشور</span></div><div>'+chips(r)+'</div>'+(r.a===human?'<div class="un">⚠️ شما متهم هستید؛ سایر کشورها دربارهٔ شما رأی می‌دهند.</div>':'<div class="uv" data-a="'+r.a+'">'+UO.map(k=>'<button data-k="'+k+'">'+UL[k]+'</button>').join('')+'</div>')+'</div>').join('')+
+ '<div class="uf"><button id="uAll">✋ مخالفِ همه</button><button class="p" id="uGo">🏛 ثبت رأی و اعلام نتیجه</button></div></div>';
+ const go=b.querySelector('#uGo'),chk=()=>{go.disabled=!need.every(r=>pick[r.a])};chk();
+ b.querySelectorAll('.uv').forEach(g=>g.querySelectorAll('button').forEach(x=>x.onclick=()=>{pick[g.dataset.a]=x.dataset.k;g.querySelectorAll('button').forEach(y=>{const on=y===x;y.classList.toggle('on',on);y.style.background=on?UC[y.dataset.k]:'';y.style.borderColor=on?UC[y.dataset.k]:''});chk()}));
+ b.querySelector('#uAll').onclick=()=>{need.forEach(r=>pick[r.a]='no');b.querySelectorAll('.uv').forEach(g=>g.querySelectorAll('button').forEach(y=>{const on=y.dataset.k==='no';y.classList.toggle('on',on);y.style.background=on?UC.no:'';y.style.borderColor=on?UC.no:''}));chk()};
+ go.onclick=()=>{const res=rows.map(r=>unDecide(r,pick));
+  b.innerHTML='<div class="ub"><h3>🏛️ نتیجهٔ رأی‌گیری</h3><div class="us">رأی هر کشور، از موافقِ شدیدترین اقدام تا مخالف</div>'+res.map(x=>{const r=x.row,V=Object.keys(x.votes).sort((p,q)=>unVoteWeight(q)-unVoteWeight(p));
+   return '<div class="uc"><div class="uh">'+flg(r.a)+' '+nmz(r.a)+'</div><div>'+chips(r)+'</div><div class="uo">'+x.out+'</div><div class="us" style="text-align:right;margin:0">وزن آرا — زمینی '+FA(Math.round(x.w.ground))+' · هوایی '+FA(Math.round(x.w.air))+' · تحریم '+FA(Math.round(x.w.sanction))+' · مخالف '+FA(Math.round(x.w.no))+'</div>'+
+   UO.map(k=>{const l=V.filter(v=>x.votes[v]===k);return l.length?'<div class="ug"><b style="color:'+UC[k]+'">'+UL[k]+' ('+FA(l.length)+')</b>: '+l.map(v=>'<span class="uch">'+flg(v)+' '+nmz(v)+(v===human?' (شما)':'')+'</span>').join('')+'</div>':''}).join('')+
+   (x.angry.length&&x.out.charAt(0)!=='❌'||x.angry.length?'<div class="un">😠 '+nmz(r.a)+' از '+x.angry.slice(0,5).map(nmz).join('، ')+(x.angry.length>5?' و '+FA(x.angry.length-5)+' کشور دیگر':'')+' ناراضی شد؛ دوستی کم شد.</div>':'')+'</div>'}).join('')+
+   '<div class="uf"><button class="p" id="uX">بستن</button></div></div>';
+  b.querySelector('#uX').onclick=()=>{b.remove();try{saveGame();render()}catch(e){}}};
+}
+window.__unSession=unSession;
+
+buildMenu();
+try{exitGame=exitMain}catch(e){}
+})();
 </script>
+<style id="v5css">
+/* قفل صفحه: جلوگیری از جابه‌جایی افقی (علت وسط‌افتادن منو) */
+html{overflow:hidden!important;width:100%}
+body{position:fixed!important;inset:0!important;width:100%!important;overflow:hidden!important}
+/* ---- منوی اصلی: همیشه سمت راست ---- */
+#menu{justify-content:flex-start!important;align-items:stretch!important;flex-direction:row!important;padding:0!important}
+#menu .mbox,#menu .mbox:hover{position:absolute!important;top:0!important;bottom:0!important;right:0!important;left:auto!important;width:min(350px,88vw)!important;height:100%!important;margin:0!important;border-radius:0!important;border:0!important;border-inline-start:0!important;border-left:2px solid rgba(242,217,139,.45)!important;padding:26px 22px!important;justify-content:center!important;background:linear-gradient(270deg,rgba(4,8,13,.96) 0%,rgba(4,8,13,.82) 70%,rgba(4,8,13,.5) 100%)!important;overflow:auto}
+#menu #menuBody{max-width:none!important}
+#menu #diffRow{display:none!important}
+#menu .mbtn{text-align:right!important;font-size:16px!important;padding:14px 16px!important}
+#menu .mbtn small{display:block;font-weight:500;font-size:10px;opacity:.7;margin-top:2px}
+#menu .mbtn.exit{margin-top:12px!important}
+#menu .sub-txt{display:none}
+.v5t{color:#f2d98b;font-weight:900;font-size:14px;text-align:center;margin-bottom:8px}
+.v5dif{display:flex;gap:6px;justify-content:center;align-items:center;margin:8px 0;font-size:12px}
+/* ---- منوی توقف داخل بازی ---- */
+#pz{position:fixed;inset:0;z-index:250;display:none;align-items:center;justify-content:center;background:rgba(3,8,14,.8);direction:rtl;padding:16px;backdrop-filter:blur(3px)}
+#pz .pb{width:min(340px,100%);background:linear-gradient(180deg,#1a2c3e,#0c1824);border:2px solid var(--gold);border-radius:14px;padding:16px}
+#pz h3{margin:0 0 10px;text-align:center;color:var(--gold-hi);font-size:16px}
+#pz button{display:block;width:100%;margin:6px 0;padding:11px;font:700 14px Vazirmatn,sans-serif;border-radius:8px;border:1px solid #40566a;background:linear-gradient(180deg,#2a4258,#1a2c3e);color:#d8e2ec;cursor:pointer;text-align:right}
+#pz button:hover{border-color:var(--gold)}#pz button.x{background:linear-gradient(180deg,var(--red-hi),var(--red));color:#fff}
+#pz button.c{text-align:center;opacity:.8}
+#v5toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);z-index:500;background:#0d1a28ee;border:1px solid var(--gold);color:#f2d98b;padding:8px 18px;border-radius:20px;font-size:13px;display:none;direction:rtl}
+#settings{z-index:260!important}
+/* ---- راهنما ---- */
+#gd{position:fixed;inset:0;z-index:400;background:#050c14;display:flex;flex-direction:column;direction:rtl;font-family:Vazirmatn,Tahoma,sans-serif;color:#d8e2ec}
+#gd .gh{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#0b1622;border-bottom:2px solid #b89b60}
+#gd .gh b{color:#f2d98b;font-size:15px;flex:1}
+#gd .gx{background:var(--red);color:#fff;border:0;border-radius:6px;padding:5px 12px;font:700 13px Vazirmatn;cursor:pointer}
+#gd .gn{display:flex;gap:4px;padding:6px 10px;overflow-x:auto;background:#08111b;border-bottom:1px solid #2a3d52}
+#gd .gn button{flex:0 0 auto;min-width:34px;padding:5px 9px;border-radius:6px;border:1px solid #35485a;background:#10202f;color:#9fb3c4;font:700 12px Vazirmatn;cursor:pointer}
+#gd .gn button.on{background:linear-gradient(180deg,#e0bc72,#c9a961);color:#1a1004;border-color:#e0bc72}
+#gd .gb{flex:1;overflow:auto;padding:14px 16px 20px;max-width:900px;width:100%;margin:0 auto;font-size:13.5px;line-height:2}
+#gd h2{color:#f2d98b;margin:0 0 4px;font-size:20px}#gd h3{color:#5fc0e6;margin:14px 0 4px;font-size:15px}
+#gd .lead{color:#9fb3c4;margin:0 0 10px;font-size:13px}
+#gd .gf{display:flex;gap:8px;padding:8px 12px;background:#0b1622;border-top:1px solid #2a3d52}
+#gd .gf button{flex:1;padding:9px;border-radius:8px;border:1px solid #3a5570;background:#1a2c3e;color:#d8e2ec;font:700 13px Vazirmatn;cursor:pointer}
+#gd .gf button:disabled{opacity:.3}#gd .gf button.p{background:linear-gradient(180deg,#e0bc72,#c9a961);color:#1a1004}
+#gd .st{display:flex;gap:10px;align-items:flex-start;background:#0f1d2b;border:1px solid #2a3d52;border-right:3px solid #c9a961;border-radius:8px;padding:8px 10px;margin:7px 0}
+#gd .st i{flex:0 0 28px;height:28px;border-radius:50%;background:#c9a961;color:#1a1004;font:900 14px/28px Vazirmatn;text-align:center;font-style:normal}
+#gd .tip{background:#10281c;border:1px solid #2f6b46;border-radius:8px;padding:7px 10px;margin:8px 0;font-size:12.5px}
+#gd .warn{background:#2a1512;border:1px solid #7a3326;border-radius:8px;padding:7px 10px;margin:8px 0;font-size:12.5px}
+#gd table{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0}
+#gd th,#gd td{border:1px solid #2a3d52;padding:4px 6px;text-align:center}#gd th{background:#13263a;color:#e0bc72}
+#gd td.ic{width:78px;padding:2px;background:#0a141f}
+#gd td:nth-child(2){text-align:right}
+#gd svg.i{width:70px;height:42px;color:#5fc0e6}
+#gd .row{display:flex;flex-wrap:wrap;gap:8px}
+#gd .fl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+#gd .nd{background:#13263a;border:1px solid #3a5570;border-radius:6px;padding:4px 9px;font-size:12px}
+#gd .nd.g{border-color:#c9a961;color:#e0bc72}#gd .ar{color:#c9a961;font-weight:900}
+#gd .cap{font-size:11px;color:#7d93a8;text-align:center}
+@media(max-width:640px){#gd .gb{font-size:12.5px;padding:10px}#gd svg.i{width:54px;height:34px}#gd td.ic{width:60px}}
+</style>
 </body>
 </html>
